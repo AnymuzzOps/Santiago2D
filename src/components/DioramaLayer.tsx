@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import type { GeoJSONSourceSpecification, LayerSpecification, Map as MapLibreMap, PropertyValueSpecification } from 'maplibre-gl';
-import { mapConfig } from '../config/mapConfig';
+import type { ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibreMap, PropertyValueSpecification } from 'maplibre-gl';
 import { dioramaDetails } from '../data/dioramaDetails';
 
 type DioramaLayerProps = {
@@ -9,55 +8,14 @@ type DioramaLayerProps = {
 };
 
 const DIORAMA_SOURCE_ID = 'santiago-diorama-details';
-const DIORAMA_LAYER_IDS = [
-  'diorama-focus-zone',
-  'diorama-plaza-texture',
-  'diorama-buildings-soft-shadow',
-  'diorama-buildings-highrise-shadow',
-  'diorama-buildings-volume',
-  'diorama-buildings-rooftop-highlight',
-  'diorama-buildings-highrise-crowns',
-  'diorama-buildings-cartoon-outline',
-  'diorama-avenue-glow',
-  'diorama-crosswalks',
-  'diorama-plaza-details',
-  'diorama-tree-shadows',
-  'diorama-trees',
-  'diorama-car-shadows',
-  'diorama-cars',
-  'diorama-focus-glow',
-  'diorama-water-sparkles',
+const sourceHeight: ExpressionSpecification = [
+  'max', 0, ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 12], 12],
+];
+const buildingBase: PropertyValueSpecification<number> = [
+  'min', sourceHeight, ['max', 0, ['to-number', ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0], 0]],
 ];
 
-const buildingHeightExpression = [
-  'interpolate',
-  ['linear'],
-  ['coalesce', ['to-number', ['get', 'render_height']], ['to-number', ['get', 'height']], 18],
-  0,
-  10,
-  20,
-  32,
-  60,
-  88,
-  140,
-  190,
-] as unknown as PropertyValueSpecification<number>;
-
-const buildingBaseExpression = ['coalesce', ['to-number', ['get', 'render_min_height']], ['to-number', ['get', 'min_height']], 0] as unknown as PropertyValueSpecification<number>;
-
 const dioramaLayers: LayerSpecification[] = [
-  {
-    id: 'diorama-focus-zone',
-    type: 'fill',
-    source: DIORAMA_SOURCE_ID,
-    minzoom: 14.8,
-    filter: ['==', ['get', 'kind'], 'focusZone'],
-    paint: {
-      'fill-color': '#f7c66b',
-      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.8, 0.08, 16, 0.18],
-      'fill-outline-color': '#d18455',
-    },
-  },
   {
     id: 'diorama-plaza-texture',
     type: 'fill',
@@ -65,9 +23,9 @@ const dioramaLayers: LayerSpecification[] = [
     minzoom: 15,
     filter: ['==', ['get', 'kind'], 'plazaTexture'],
     paint: {
-      'fill-color': '#78c75c',
+      'fill-color': '#91ac79',
       'fill-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0.28, 16, 0.58],
-      'fill-outline-color': '#4a9d48',
+      'fill-outline-color': '#708860',
     },
   },
   {
@@ -88,7 +46,7 @@ const dioramaLayers: LayerSpecification[] = [
     source: 'santiago',
     'source-layer': 'building',
     minzoom: 15,
-    filter: ['>=', ['coalesce', ['to-number', ['get', 'render_height']], ['to-number', ['get', 'height']], 18], 60],
+    filter: ['>=', sourceHeight, 60],
     paint: {
       'fill-color': '#3d2b24',
       'fill-translate': [14, 18],
@@ -105,60 +63,20 @@ const dioramaLayers: LayerSpecification[] = [
       'fill-extrusion-color': [
         'interpolate',
         ['linear'],
-        ['coalesce', ['to-number', ['get', 'render_height']], ['to-number', ['get', 'height']], 18],
+        sourceHeight,
         0,
-        '#eeb96f',
+        '#c4aa92',
         24,
-        '#ffd58f',
+        '#dfc1a1',
         70,
-        '#c8754f',
+        '#a97261',
         140,
-        '#704936',
+        '#637572',
       ],
-      'fill-extrusion-height': buildingHeightExpression,
-      'fill-extrusion-base': buildingBaseExpression,
-      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14.8, 0.82, 16, 0.98],
+      'fill-extrusion-height': sourceHeight,
+      'fill-extrusion-base': buildingBase,
+      'fill-extrusion-opacity': 1,
       'fill-extrusion-vertical-gradient': true,
-    },
-  },
-  {
-    id: 'diorama-buildings-rooftop-highlight',
-    type: 'fill',
-    source: 'santiago',
-    'source-layer': 'building',
-    minzoom: 15.2,
-    paint: {
-      'fill-color': '#fff9dc',
-      'fill-translate': [-1, -1],
-      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 15.2, 0.28, 17, 0.5],
-    },
-  },
-  {
-    id: 'diorama-buildings-highrise-crowns',
-    type: 'fill',
-    source: 'santiago',
-    'source-layer': 'building',
-    minzoom: 15.3,
-    filter: ['>=', ['coalesce', ['to-number', ['get', 'render_height']], ['to-number', ['get', 'height']], 18], 60],
-    paint: {
-      'fill-color': '#fff0b8',
-      'fill-translate': [-2, -2],
-      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 15.3, 0.3, 17, 0.55],
-    },
-  },
-  {
-    id: 'diorama-buildings-cartoon-outline',
-    type: 'line',
-    source: 'santiago',
-    'source-layer': 'building',
-    minzoom: 15,
-    layout: {
-      'line-join': 'round',
-    },
-    paint: {
-      'line-color': '#5a3c2e',
-      'line-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0.62, 17, 0.96],
-      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.75, 17, 1.9],
     },
   },
   {
@@ -205,7 +123,7 @@ const dioramaLayers: LayerSpecification[] = [
       'circle-color': '#e7ffd0',
       'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15.4, 0.28, 17, 0.68],
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.4, 2, 17, 4.5],
-      'circle-stroke-color': '#4a9d48',
+      'circle-stroke-color': '#708860',
       'circle-stroke-width': 1,
     },
   },
@@ -229,7 +147,7 @@ const dioramaLayers: LayerSpecification[] = [
     filter: ['==', ['get', 'kind'], 'tree'],
     minzoom: 15,
     paint: {
-      'circle-color': '#4a9d48',
+      'circle-color': '#708860',
       'circle-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0.78, 16, 1],
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 5, 17, 10],
       'circle-stroke-color': '#245f2f',
@@ -301,9 +219,9 @@ const addLayerIfMissing = (map: MapLibreMap, layer: LayerSpecification, beforeId
 };
 
 const removeDioramaLayer = (map: MapLibreMap) => {
-  [...DIORAMA_LAYER_IDS].reverse().forEach((layerId) => {
-    if (map.getLayer(layerId)) {
-      map.removeLayer(layerId);
+  [...dioramaLayers].reverse().forEach(({ id }) => {
+    if (map.getLayer(id)) {
+      map.removeLayer(id);
     }
   });
 
@@ -321,7 +239,8 @@ const addDioramaLayer = (map: MapLibreMap) => {
   }
 
   dioramaLayers.forEach((layer) => {
-    const beforeId = layer.id.includes('buildings') || layer.id.includes('plaza')
+    const belongsBelowRoads = layer.id.startsWith('diorama-buildings-') && layer.type === 'fill';
+    const beforeId = belongsBelowRoads || layer.id.includes('plaza')
       ? 'roads-minor-outline'
       : layer.id === 'diorama-avenue-glow'
         ? 'avenues-main-light'
@@ -337,6 +256,7 @@ export function DioramaLayer({ enabled, map }: DioramaLayerProps) {
     }
 
     const syncLayer = () => {
+      if (!map.getStyle()) return;
       if (enabled) {
         addDioramaLayer(map);
       } else {
@@ -347,25 +267,13 @@ export function DioramaLayer({ enabled, map }: DioramaLayerProps) {
     if (map.isStyleLoaded()) {
       syncLayer();
     } else {
-      map.once('load', syncLayer);
+      map.once('idle', syncLayer);
     }
 
     return () => {
-      map.off('load', syncLayer);
-      removeDioramaLayer(map);
+      map.off('idle', syncLayer);
+      if (map.getStyle()) removeDioramaLayer(map);
     };
-  }, [enabled, map]);
-
-  useEffect(() => {
-    if (!map) {
-      return;
-    }
-
-    map.easeTo({
-      bearing: enabled ? mapConfig.dioramaBearing : 0,
-      duration: 700,
-      pitch: enabled ? mapConfig.dioramaPitch : 0,
-    });
   }, [enabled, map]);
 
   return null;

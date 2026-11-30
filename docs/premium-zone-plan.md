@@ -73,7 +73,7 @@ Estos límites son aproximados y deben ajustarse después de probar composición
 
 - Autos pequeños en avenidas principales, evitando saturación.
 - Vehículos estacionados en calles secundarias o estacionamientos visibles.
-- Posibles buses/paraderos como props estáticos o capa `fx/ui` posterior.
+- Posibles buses/paraderos como props estáticos o capa `fx` posterior.
 - Densidad controlada para mantener rendimiento y legibilidad.
 
 ### Metro y transporte
@@ -106,7 +106,7 @@ Estos límites son aproximados y deben ajustarse después de probar composición
 4. Generar geometría 2.5D/isométrica propia desde huellas legales.
 5. Aplicar paleta Santiago2D: techos, fachadas, sombras, vegetación y calles.
 6. Agregar props propios: árboles, autos, cruces, luminarias, accesos de Metro.
-7. Renderizar offline en capas WebP `scene`, `fx` y `ui`.
+7. Renderizar offline en capas WebP `scene` y `fx`.
 8. Cortar tiles `512x512` en pirámide `z/x/y`.
 9. Optimizar WebP y validar seams entre tiles.
 10. Servir como assets estáticos o CDN con caché.
@@ -127,11 +127,11 @@ Se mantiene con MapLibre:
 
 - Navegación general por Santiago.
 - Vector tiles legales OpenMapTiles/TileJSON/XYZ.
-- Estilo base cartoon/diorama actual.
+- Estilo vectorial, perspectiva isométrica y edificios estilizados.
 - Fallback `DemoPixelMap` cuando no exista `VITE_TILE_URL`.
-- POIs manuales y secretos como datos separados.
+- POIs manuales separados y desactivados por defecto.
 - Editor de POIs en desarrollo.
-- Capas experimentales `DioramaLayer` y `TerrainAtmosphereLayer` fuera de la zona premium.
+- Volumen cartográfico en `DioramaLayer` y un estudio GLB original dentro de la zona piloto.
 
 ## Qué se reemplaza por tiles pre-renderizados en la zona premium
 
@@ -153,7 +153,7 @@ No deberían quedar horneados permanentemente en la imagen si necesitan interacc
 - Estados de hover/selección.
 - Elementos que deban cambiar con frecuencia.
 
-Esos elementos conviene mantenerlos como capas `ui` o datos separados sobre el canvas, para que la experiencia siga siendo explorable y no solo una imagen estática.
+Esos elementos conviene mantenerlos como datos separados sobre el canvas, para que la experiencia siga siendo explorable y no solo una imagen estática.
 
 ## Estrategia de implementación futura
 

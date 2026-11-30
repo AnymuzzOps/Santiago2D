@@ -31,7 +31,7 @@ export function createSantiagoGameStyle(
 ): StyleSpecification {
   return {
     version: 8,
-    name: 'Santiago2D Pixel Art',
+    name: 'Santiago2D',
     glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
     sources: {
       santiago: createVectorSource(tileUrl, attribution, sourceKind),
@@ -41,7 +41,7 @@ export function createSantiagoGameStyle(
         id: 'background-paper',
         type: 'background',
         paint: {
-          'background-color': '#ead3a4',
+          'background-color': '#e3dccb',
         },
       },
       {
@@ -50,8 +50,8 @@ export function createSantiagoGameStyle(
         source: 'santiago',
         'source-layer': 'water',
         paint: {
-          'fill-color': '#64cbe4',
-          'fill-outline-color': '#1f6f86',
+          'fill-color': '#71aeb5',
+          'fill-outline-color': '#527f87',
         },
       },
       {
@@ -60,8 +60,8 @@ export function createSantiagoGameStyle(
         source: 'santiago',
         'source-layer': 'park',
         paint: {
-          'fill-color': '#6fc85f',
-          'fill-outline-color': '#2f7e38',
+          'fill-color': '#a1b789',
+          'fill-outline-color': '#81996d',
         },
       },
       {
@@ -71,7 +71,7 @@ export function createSantiagoGameStyle(
         'source-layer': 'building',
         minzoom: 13.5,
         paint: {
-          'fill-color': '#5d3f2e',
+          'fill-color': '#6e6455',
           'fill-translate': [7, 9],
           'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0.16, 16, 0.32],
         },
@@ -83,7 +83,7 @@ export function createSantiagoGameStyle(
         'source-layer': 'building',
         minzoom: 13.5,
         paint: {
-          'fill-color': '#6f4c37',
+          'fill-color': '#7b6e60',
           'fill-translate': [3, 4],
           'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0.28, 16, 0.52],
         },
@@ -95,8 +95,8 @@ export function createSantiagoGameStyle(
         'source-layer': 'building',
         minzoom: 13.5,
         paint: {
-          'fill-color': ['interpolate', ['linear'], ['zoom'], 13.5, '#f6c986', 16, '#ffe0a6'],
-          'fill-outline-color': '#7d5d43',
+          'fill-color': ['interpolate', ['linear'], ['zoom'], 13.5, '#cbb59e', 16, '#dcc8b2'],
+          'fill-outline-color': '#a69986',
         },
       },
       {
@@ -106,24 +106,9 @@ export function createSantiagoGameStyle(
         'source-layer': 'building',
         minzoom: 15,
         paint: {
-          'fill-color': '#fff1c4',
+          'fill-color': '#eee3d0',
           'fill-translate': [-1, -1],
           'fill-opacity': 0.28,
-        },
-      },
-      {
-        id: 'buildings-pixel-outline',
-        type: 'line',
-        source: 'santiago',
-        'source-layer': 'building',
-        minzoom: 14,
-        layout: {
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#6f4c37',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.65, 17, 0.95],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 17, 1.4],
         },
       },
       {
@@ -137,7 +122,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#7d5d43',
+          'line-color': '#a69986',
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.42, 15, 0.72],
           'line-width': [
             'interpolate',
@@ -163,7 +148,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#f8e9bd',
+          'line-color': '#f4ebd8',
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.55, 15, 0.82],
           'line-width': [
             'interpolate',
@@ -189,7 +174,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#5a3c2e',
+          'line-color': '#8c7e6a',
           'line-width': [
             'interpolate',
             ['linear'],
@@ -214,7 +199,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#f7c85c',
+          'line-color': '#f2d799',
           'line-width': [
             'interpolate',
             ['linear'],
@@ -240,7 +225,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#fff2c8',
+          'line-color': '#f5ebd8',
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.68, 17, 0.92],
           'line-dasharray': [1.4, 1.4],
           'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 17, 2.4],
@@ -260,27 +245,10 @@ export function createSantiagoGameStyle(
           'text-anchor': 'center',
         },
         paint: {
-          'text-color': '#5a3c2e',
-          'text-halo-color': '#fff2c8',
+          'text-color': '#8c7e6a',
+          'text-halo-color': '#f5ebd8',
           'text-halo-width': 2,
           'text-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.08, 13, 0.34, 16, 0.58],
-        },
-      },
-    ],
-  };
-}
-
-export function createEmptyGameStyle(): StyleSpecification {
-  return {
-    version: 8,
-    name: 'Santiago2D Empty Pixel Background',
-    sources: {},
-    layers: [
-      {
-        id: 'background-paper',
-        type: 'background',
-        paint: {
-          'background-color': '#ead3a4',
         },
       },
     ],

@@ -6,7 +6,7 @@ import { customPois, customPoiTypeLabels, type CustomPoi } from '../data/customP
 import { createSantiagoGameStyle, type TileSourceKind } from '../map/style';
 import { DemoPixelMap } from './DemoPixelMap';
 import { DioramaLayer } from './DioramaLayer';
-import { ArchitectureLayer } from './ArchitectureLayer';
+import { ArchitectureLayer, type Representation } from './ArchitectureLayer';
 import { applyTerrain, qualitySettings, resolveTerrain, terrainSourceId, verticalScale, type Quality } from '../map/terrain';
 import { VegetationLayer } from './VegetationLayer';
 import { MapPoiMarker, type MapPoiMarkerConstructor } from './MapPoiMarker';
@@ -76,6 +76,7 @@ export function GameMap() {
   const [mapUnavailable, setMapUnavailable] = useState(false);
   const [terrainError, setTerrainError] = useState(false);
   const [terrainEnabled, setTerrainEnabled] = useState(Boolean(terrainConfig));
+  const [representation, setRepresentation] = useState<Representation>('detallada');
   const [quality, setQuality] = useState<Quality>('media');
 
   const tileSourceMode = detectTileSourceMode(tileUrl);
@@ -267,8 +268,8 @@ export function GameMap() {
         )}
         {shouldRenderMapLibre && (
           <>
-            <DioramaLayer enabled={is3D} map={mapInstance} />
-            <ArchitectureLayer map={mapInstance} />
+            <DioramaLayer enabled={is3D && representation !== 'cartografica'} map={mapInstance} />
+            <ArchitectureLayer map={mapInstance} mode={representation} quality={quality} />
             <VegetationLayer map={mapInstance} quality={quality} />
             {showManualPois && (
               <MapPoiMarker
@@ -284,6 +285,11 @@ export function GameMap() {
                 {!view && <option value="">Vista libre</option>}
                 {Object.entries(mapConfig.cameraPresets).map(([key, preset]) => <option key={key} value={key}>{preset.label}</option>)}
               </select>
+              <select aria-label="Representación" value={representation} onChange={(event) => setRepresentation(event.target.value as Representation)}>
+                <option value="cartografica">Cartográfica</option>
+                <option value="diorama">Diorama</option>
+                <option value="detallada">Arquitectura detallada</option>
+              </select>
               <select aria-label="Calidad gráfica" value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>
                 <option value="baja">Baja</option>
                 <option value="media">Media</option>
@@ -296,7 +302,10 @@ export function GameMap() {
                 }}>Relieve</button>
               )}
             </div>
-            {is3D && <span className="architecture-note">Arquitectura estilizada{quality !== 'baja' && ' · vegetación ilustrativa'}</span>}
+            {is3D && representation !== 'cartografica' && <span className="architecture-note">
+              {representation === 'detallada' ? 'Huellas cartográficas · fachadas generadas' : 'Arquitectura estilizada'}
+              {quality !== 'baja' && ' · vegetación ilustrativa'}
+            </span>}
           </>
         )}
         {shouldRenderMapLibre && selectedCustomPoi && (

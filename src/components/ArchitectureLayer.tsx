@@ -1,18 +1,26 @@
 import { useEffect } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 
-export function ArchitectureLayer({ map }: { map: MapLibreMap | null }) {
+import type { Quality } from '../map/terrain';
+
+export type Representation = 'cartografica' | 'diorama' | 'detallada';
+
+export function ArchitectureLayer({ map, mode, quality }: {
+  map: MapLibreMap | null; mode: Representation; quality: Quality;
+}) {
   useEffect(() => {
-    if (!map) return;
+    if (!map || mode === 'cartografica') return;
+    const layerId = mode === 'diorama' ? 'architecture-pilot' : 'santiago-urban-detail';
     let cancelled = false;
 
     const add = () => {
-      void import('../map/architecture').then(({ createArchitectureLayer }) => {
-        if (!cancelled && map.getStyle()) map.addLayer(createArchitectureLayer(), 'place-labels');
+      const layer = mode === 'diorama'
+        ? import('../map/architecture').then(({ createArchitectureLayer }) => createArchitectureLayer())
+        : import('../map/urban/renderer').then(({ createUrbanLayer }) => createUrbanLayer(quality));
+      void layer.then((implementation) => {
+        if (!cancelled && map.getStyle()) map.addLayer(implementation, 'place-labels');
       }).catch(() => {
-        if (!cancelled && map.getStyle() && map.getLayer('architecture-pilot')) {
-          map.removeLayer('architecture-pilot');
-        }
+        if (!cancelled && map.getStyle() && map.getLayer(layerId)) map.removeLayer(layerId);
       });
     };
 
@@ -21,9 +29,9 @@ export function ArchitectureLayer({ map }: { map: MapLibreMap | null }) {
     return () => {
       cancelled = true;
       map.off('load', add);
-      if (map.getStyle() && map.getLayer('architecture-pilot')) map.removeLayer('architecture-pilot');
+      if (map.getStyle() && map.getLayer(layerId)) map.removeLayer(layerId);
     };
-  }, [map]);
+  }, [map, mode, quality]);
 
   return null;
 }

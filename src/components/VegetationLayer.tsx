@@ -68,12 +68,14 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
         const points = new Set<string>();
         const blockers = obstacles.filter((id) => map.getLayer(id));
         const habitats = habitat.flatMap((options) => map.querySourceFeatures('santiago', options));
+        const footprints = map.querySourceFeatures('santiago', { sourceLayer: 'building' });
 
         function plant(point: [number, number], origin: TreeOrigin) {
           if (!map || collection.features.length >= budget * 3 || !bounds.contains(point)) return;
           const screen = map.project(point);
           if (screen.x < 0 || screen.y < 0 || screen.x > canvas.clientWidth || screen.y > canvas.clientHeight) return;
           if (origin === 'procedural' && !habitats.some(({ geometry }) => containsGroundPoint(geometry, point))) return;
+          if (footprints.some(({ geometry }) => containsGroundPoint(geometry, point))) return;
           const margin = 3;
           if (map.queryRenderedFeatures(
             [[screen.x - margin, screen.y - margin], [screen.x + margin, screen.y + margin]], { layers: blockers },

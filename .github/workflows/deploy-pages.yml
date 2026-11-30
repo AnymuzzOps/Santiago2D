@@ -44,6 +44,7 @@ jobs:
             ${{ vars.SANTIAGO_TILE_ATTRIBUTION || '© <a href="https://stadiamaps.com/">Stadia Maps</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' }}
           VITE_DEM_PROVIDER: ${{ vars.SANTIAGO_DEM_PROVIDER }}
           VITE_DEM_EXAGGERATION: ${{ vars.SANTIAGO_DEM_EXAGGERATION }}
+          VITE_URBAN_ATTRIBUTES_URL: ${{ vars.SANTIAGO_URBAN_ATTRIBUTES_URL }}
           VITE_TREE_GEOJSON_URL: ${{ vars.SANTIAGO_TREE_GEOJSON_URL }}
           VITE_TREE_ATTRIBUTION: ${{ vars.SANTIAGO_TREE_ATTRIBUTION }}
           VITE_DEM_TILE_URL: ${{ vars.SANTIAGO_DEM_TILE_URL }}

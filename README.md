@@ -33,3 +33,5 @@ Para publicar un DEM aprobado, configura `SANTIAGO_DEM_TILE_URL` y `SANTIAGO_DEM
 [Auditoría, pruebas y roadmap 2.0](docs/santiago2d-2.0.md) · [Zona premium de Providencia](docs/premium-zone-plan.md)
 
 [Motor de terreno, fuentes, activación y resultados de la Fase 2](docs/terreno-real.md)
+
+[Motor de arquitectura urbana, pipeline offline y capturas de la Fase 3](docs/arquitectura-urbana.md)

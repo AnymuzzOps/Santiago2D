@@ -92,11 +92,21 @@ export function createSantiagoGameStyle(
         },
       },
       {
+        id: 'pedestrian-paths', type: 'line', source: 'santiago', 'source-layer': 'transportation',
+        minzoom: 15,
+        filter: ['all', ['==', ['get', 'class'], 'path'], ['!=', ['get', 'brunnel'], 'tunnel']],
+        paint: {
+          'line-color': '#b9ad96',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.9, 18, 3.0],
+          'line-opacity': 0.85,
+        },
+      },
+      {
         id: 'roads-minor-outline',
         type: 'line',
         source: 'santiago',
         'source-layer': 'transportation',
-        filter: ['all', ['!', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]]], ['!=', ['get', 'brunnel'], 'tunnel']],
+        filter: ['all', ['!', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'path']]]], ['!=', ['get', 'brunnel'], 'tunnel']],
         layout: {
           'line-cap': 'round',
           'line-join': 'round',
@@ -122,7 +132,7 @@ export function createSantiagoGameStyle(
         type: 'line',
         source: 'santiago',
         'source-layer': 'transportation',
-        filter: ['all', ['!', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]]], ['!=', ['get', 'brunnel'], 'tunnel']],
+        filter: ['all', ['!', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'path']]]], ['!=', ['get', 'brunnel'], 'tunnel']],
         layout: {
           'line-cap': 'round',
           'line-join': 'round',

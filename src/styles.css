@@ -1254,3 +1254,22 @@ button:focus-visible {
     justify-content: flex-end;
   }
 }
+
+.landmark-credit {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+}
+
+.tile-switches {
+  position: absolute;
+  top: 5.1rem;
+  left: 1rem;
+  z-index: 6;
+  display: flex;
+  gap: 0.35rem;
+}
+.tile-switches .tile-switch { position: static; }
+.ortho-viewport { contain: strict; }
+.ortho-mosaic { position: absolute; left: 50%; top: 50%; }
+.ortho-mosaic img { position: absolute; pointer-events: none; }

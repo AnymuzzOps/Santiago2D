@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { GeoJSONSource, LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
 import { qualitySettings, terrainSourceId, type Quality } from '../map/terrain';
+import { premiumSource } from '../map/premium/district';
 import { containsGroundPoint, plantedGrid, registeredTrees, treeGeometry, type TreeCollection, type TreeOrigin } from '../map/vegetation';
 
 const sourceId = 'santiago-vegetation';
@@ -14,7 +15,7 @@ const habitat = [
   ] },
   { sourceLayer: 'landuse', filter: ['==', ['get', 'class'], 'forest'] },
 ] satisfies NonNullable<Parameters<MapLibreMap['querySourceFeatures']>[1]>[];
-const obstacles = ['water-soft-blue', 'buildings-simplified', 'roads-minor-outline', 'avenues-main-outline', 'bridge-casing', 'river-line'];
+const obstacles = ['water-soft-blue', 'buildings-simplified', 'roads-minor-outline', 'avenues-main-outline', 'bridge-casing', 'river-line', 'pedestrian-paths'];
 const layers: LayerSpecification[] = [
   {
     id: 'vegetation-shade', type: 'fill', source: sourceId, minzoom: 16,
@@ -69,6 +70,7 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
         const blockers = obstacles.filter((id) => map.getLayer(id));
         const habitats = habitat.flatMap((options) => map.querySourceFeatures('santiago', options));
         const footprints = map.querySourceFeatures('santiago', { sourceLayer: 'building' });
+        if (map.getSource(premiumSource)) footprints.push(...map.querySourceFeatures(premiumSource));
 
         function plant(point: [number, number], origin: TreeOrigin) {
           if (!map || collection.features.length >= budget * 3 || !bounds.contains(point)) return;
@@ -102,7 +104,7 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
     }
 
     const refreshCoverage = (event: { sourceId?: string; tile?: unknown }) => {
-      if ((event.sourceId === 'santiago' || event.sourceId === terrainSourceId) && event.tile) schedule();
+      if ((event.sourceId === 'santiago' || event.sourceId === terrainSourceId || event.sourceId === premiumSource) && event.tile) schedule();
     };
     function removeVegetation() {
       if (!map?.getStyle()) return;

@@ -11,6 +11,9 @@ import { applyTerrain, qualitySettings, resolveTerrain, terrainSourceId, vertica
 import { VegetationLayer } from './VegetationLayer';
 import { MapPoiMarker, type MapPoiMarkerConstructor } from './MapPoiMarker';
 
+import { readCamera } from '../map/premium/view';
+
+const linkedCamera = readCamera(new URLSearchParams(window.location.search).get('camera'), mapConfig.navigationBounds);
 const terrainConfig = resolveTerrain(import.meta.env);
 const terrainExaggeration = verticalScale(import.meta.env.VITE_DEM_EXAGGERATION);
 
@@ -71,11 +74,12 @@ export function GameMap() {
   const [hasTileError, setHasTileError] = useState(false);
   const [selectedCustomPoi, setSelectedCustomPoi] = useState<CustomPoi | null>(null);
   const [poiEditorDraft, setPoiEditorDraft] = useState<PoiEditorDraft | null>(null);
-  const [view, setView] = useState<ViewMode>('costaneraHigh');
-  const [is3D, setIs3D] = useState(true);
+  const [view, setView] = useState<ViewMode>(linkedCamera ? '' : 'costaneraHigh');
+  const [is3D, setIs3D] = useState((linkedCamera?.pitch ?? mapConfig.dioramaPitch) > 4);
   const [mapUnavailable, setMapUnavailable] = useState(false);
   const [terrainError, setTerrainError] = useState(false);
   const [terrainEnabled, setTerrainEnabled] = useState(Boolean(terrainConfig));
+  const [landmarkLabels, setLandmarkLabels] = useState<{ name: string; approximate: boolean; license: string }[]>([]);
   const [representation, setRepresentation] = useState<Representation>('detallada');
   const [quality, setQuality] = useState<Quality>('media');
 
@@ -102,13 +106,13 @@ export function GameMap() {
         const map = new maplibregl.Map({
           container: mapContainerRef.current,
           style: createSantiagoGameStyle(tileUrl, tileAttribution, tileSourceMode),
-          center: mapConfig.initialCenter,
-          zoom: mapConfig.initialZoom,
+          center: linkedCamera?.center ?? mapConfig.initialCenter,
+          zoom: linkedCamera?.zoom ?? mapConfig.initialZoom,
           minZoom: mapConfig.minZoom,
           maxZoom: mapConfig.maxZoom,
           maxBounds: mapConfig.navigationBounds,
-          pitch: mapConfig.dioramaPitch,
-          bearing: mapConfig.dioramaBearing,
+          pitch: linkedCamera?.pitch ?? mapConfig.dioramaPitch,
+          bearing: linkedCamera?.bearing ?? mapConfig.dioramaBearing,
           attributionControl: false,
           maxPitch: 65,
           renderWorldCopies: false,
@@ -117,6 +121,14 @@ export function GameMap() {
           maxTileCacheZoomLevels: 3,
         });
         mapRef.current = map;
+        const reportView = () => {
+          const center = map.getCenter();
+          map.getContainer().dispatchEvent(new CustomEvent('santiago-view', { detail: {
+            center: [center.lng, center.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(),
+          } }));
+        };
+        map.once('load', reportView);
+        map.on('moveend', reportView);
 
         let vectorReady = false;
         map.on('sourcedata', (event) => {
@@ -191,6 +203,17 @@ export function GameMap() {
       mapInstance.off('idle', checkCoverage);
     };
   }, [mapInstance, terrainEnabled, quality]);
+
+  useEffect(() => {
+    if (!mapInstance) return;
+    const container = mapInstance.getContainer();
+    const syncLabels = (event: Event) => setLandmarkLabels((event as CustomEvent<typeof landmarkLabels>).detail);
+    container.addEventListener('santiago-urban-landmarks', syncLabels);
+    return () => {
+      container.removeEventListener('santiago-urban-landmarks', syncLabels);
+      setLandmarkLabels([]);
+    };
+  }, [mapInstance]);
 
   useEffect(() => {
     if (!isPoiEditorEnabled || !shouldRenderMapLibre || !mapInstance) {
@@ -304,7 +327,10 @@ export function GameMap() {
             </div>
             {is3D && representation !== 'cartografica' && <span className="architecture-note">
               {representation === 'detallada' ? 'Huellas cartográficas · fachadas generadas' : 'Arquitectura estilizada'}
-              {quality !== 'baja' && ' · vegetación ilustrativa'}
+              {quality !== 'baja' && ' · vegetación estimada'}
+              {representation === 'detallada' && landmarkLabels.map(({ name, approximate, license }) => (
+                <span key={name} className="landmark-credit">{name}{approximate ? ' · aproximación' : ''} · {license}</span>
+              ))}
             </span>}
           </>
         )}

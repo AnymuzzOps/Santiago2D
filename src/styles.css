@@ -1235,3 +1235,22 @@ button:focus-visible {
   .tile-switch { left: 0.6rem; top: 4.7rem; }
   .tile-panel { inset-block-start: 7.5rem; }
 }
+
+.terrain-controls select {
+  max-width: 100%;
+  min-height: 42px;
+  border: 1px solid #52625b;
+  border-radius: 5px;
+  padding-inline: 0.4rem;
+  color: inherit;
+  background: #253633;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 600px) {
+  .terrain-controls {
+    max-width: calc(100vw - 1.2rem);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

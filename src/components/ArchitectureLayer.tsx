@@ -16,11 +16,11 @@ export function ArchitectureLayer({ map }: { map: MapLibreMap | null }) {
       });
     };
 
-    if (map.isStyleLoaded()) add();
-    else map.once('idle', add);
+    if (map.getLayer('background-paper')) add();
+    else map.once('load', add);
     return () => {
       cancelled = true;
-      map.off('idle', add);
+      map.off('load', add);
       if (map.getStyle() && map.getLayer('architecture-pilot')) map.removeLayer('architecture-pilot');
     };
   }, [map]);

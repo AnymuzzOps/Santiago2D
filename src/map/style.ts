@@ -32,6 +32,7 @@ export function createSantiagoGameStyle(
   return {
     version: 8,
     name: 'Santiago2D',
+    light: { anchor: 'map', position: [1.5, 315, 42], color: '#fff0d9', intensity: 0.38 },
     glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
     sources: {
       santiago: createVectorSource(tileUrl, attribution, sourceKind),
@@ -41,7 +42,7 @@ export function createSantiagoGameStyle(
         id: 'background-paper',
         type: 'background',
         paint: {
-          'background-color': '#e3dccb',
+          'background-color': '#e0dbcd',
         },
       },
       {
@@ -50,9 +51,24 @@ export function createSantiagoGameStyle(
         source: 'santiago',
         'source-layer': 'water',
         paint: {
-          'fill-color': '#71aeb5',
-          'fill-outline-color': '#527f87',
+          'fill-color': '#6c9290',
+          'fill-outline-color': '#576f66',
         },
+      },
+      {
+        id: 'river-line', type: 'line', source: 'santiago', 'source-layer': 'waterway',
+        filter: ['all', ['==', ['get', 'class'], 'river'], ['!=', ['get', 'brunnel'], 'tunnel']],
+        paint: { 'line-color': '#6c9290', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 1.8, 18, 3.5] },
+      },
+      {
+        id: 'woodland', type: 'fill', source: 'santiago', 'source-layer': 'landcover',
+        filter: ['any', ['==', ['get', 'class'], 'wood'], ['==', ['get', 'subclass'], 'forest']],
+        paint: { 'fill-color': '#909c78', 'fill-opacity': 0.72 },
+      },
+      {
+        id: 'scrubland', type: 'fill', source: 'santiago', 'source-layer': 'landcover',
+        filter: ['==', ['get', 'subclass'], 'scrub'],
+        paint: { 'fill-color': '#b1ae88', 'fill-opacity': 0.6 },
       },
       {
         id: 'parks-game-green',
@@ -60,32 +76,8 @@ export function createSantiagoGameStyle(
         source: 'santiago',
         'source-layer': 'park',
         paint: {
-          'fill-color': '#a1b789',
-          'fill-outline-color': '#81996d',
-        },
-      },
-      {
-        id: 'buildings-long-shadow',
-        type: 'fill',
-        source: 'santiago',
-        'source-layer': 'building',
-        minzoom: 13.5,
-        paint: {
-          'fill-color': '#6e6455',
-          'fill-translate': [7, 9],
-          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0.16, 16, 0.32],
-        },
-      },
-      {
-        id: 'buildings-contact-shadow',
-        type: 'fill',
-        source: 'santiago',
-        'source-layer': 'building',
-        minzoom: 13.5,
-        paint: {
-          'fill-color': '#7b6e60',
-          'fill-translate': [3, 4],
-          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0.28, 16, 0.52],
+          'fill-color': '#a4af8a',
+          'fill-outline-color': '#858f74',
         },
       },
       {
@@ -100,23 +92,11 @@ export function createSantiagoGameStyle(
         },
       },
       {
-        id: 'buildings-rooftop-highlight',
-        type: 'fill',
-        source: 'santiago',
-        'source-layer': 'building',
-        minzoom: 15,
-        paint: {
-          'fill-color': '#eee3d0',
-          'fill-translate': [-1, -1],
-          'fill-opacity': 0.28,
-        },
-      },
-      {
         id: 'roads-minor-outline',
         type: 'line',
         source: 'santiago',
         'source-layer': 'transportation',
-        filter: ['!in', 'class', 'motorway', 'trunk', 'primary', 'secondary'],
+        filter: ['all', ['!', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]]], ['!=', ['get', 'brunnel'], 'tunnel']],
         layout: {
           'line-cap': 'round',
           'line-join': 'round',
@@ -142,7 +122,7 @@ export function createSantiagoGameStyle(
         type: 'line',
         source: 'santiago',
         'source-layer': 'transportation',
-        filter: ['!in', 'class', 'motorway', 'trunk', 'primary', 'secondary'],
+        filter: ['all', ['!', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]]], ['!=', ['get', 'brunnel'], 'tunnel']],
         layout: {
           'line-cap': 'round',
           'line-join': 'round',
@@ -168,7 +148,7 @@ export function createSantiagoGameStyle(
         type: 'line',
         source: 'santiago',
         'source-layer': 'transportation',
-        filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary'],
+        filter: ['all', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]], ['!=', ['get', 'brunnel'], 'tunnel']],
         layout: {
           'line-cap': 'round',
           'line-join': 'round',
@@ -193,7 +173,7 @@ export function createSantiagoGameStyle(
         type: 'line',
         source: 'santiago',
         'source-layer': 'transportation',
-        filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary'],
+        filter: ['all', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]], ['!=', ['get', 'brunnel'], 'tunnel']],
         layout: {
           'line-cap': 'round',
           'line-join': 'round',
@@ -218,7 +198,7 @@ export function createSantiagoGameStyle(
         type: 'line',
         source: 'santiago',
         'source-layer': 'transportation',
-        filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary'],
+        filter: ['all', ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]], ['!=', ['get', 'brunnel'], 'tunnel']],
         minzoom: 14,
         layout: {
           'line-cap': 'round',
@@ -230,6 +210,16 @@ export function createSantiagoGameStyle(
           'line-dasharray': [1.4, 1.4],
           'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 17, 2.4],
         },
+      },
+      {
+        id: 'bridge-casing', type: 'line', source: 'santiago', 'source-layer': 'transportation',
+        filter: ['==', ['get', 'brunnel'], 'bridge'],
+        paint: { 'line-color': '#74695c', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 18, 13] },
+      },
+      {
+        id: 'bridge-deck', type: 'line', source: 'santiago', 'source-layer': 'transportation',
+        filter: ['==', ['get', 'brunnel'], 'bridge'],
+        paint: { 'line-color': '#f2e1c2', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.2, 18, 10] },
       },
       {
         id: 'place-labels',

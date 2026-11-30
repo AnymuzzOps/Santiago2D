@@ -31,3 +31,5 @@ El workflow conserva temporalmente la configuración heredada basada en clave cu
 Para publicar un DEM aprobado, configura `SANTIAGO_DEM_TILE_URL` y `SANTIAGO_DEM_ATTRIBUTION`. Los valores predeterminados del workflow son Terrarium, 256 px y z12. Las variables `SANTIAGO_DEM_ENCODING`, `SANTIAGO_DEM_TILE_SIZE` y `SANTIAGO_DEM_MAX_ZOOM` permiten ajustar ese contrato.
 
 [Auditoría, pruebas y roadmap 2.0](docs/santiago2d-2.0.md) · [Zona premium de Providencia](docs/premium-zone-plan.md)
+
+[Motor de terreno, fuentes, activación y resultados de la Fase 2](docs/terreno-real.md)

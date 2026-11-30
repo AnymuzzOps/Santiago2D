@@ -4,6 +4,7 @@ import {
   Matrix4, Mesh, Scene, WebGLRenderer, type Material, type Texture,
 } from 'three';
 import { makeOriginalModel } from './originalBuilding';
+import { sunAzimuth } from './terrain';
 import buildingUrl from '../assets/edificio-piloto.glb?url';
 
 type Placement = {
@@ -51,8 +52,9 @@ export function createArchitectureLayer(): CustomLayerInterface {
       renderer = new WebGLRenderer({ canvas: map.getCanvas(), context: gl as WebGL2RenderingContext });
       renderer.autoClear = false;
       const sun = new DirectionalLight('#fff3dd', 2.1);
-      sun.position.set(-20, 40, 24);
-      scene.add(sun, new AmbientLight('#d5e4ff', 1.2));
+      const azimuth = sunAzimuth * Math.PI / 180;
+      sun.position.set(Math.sin(azimuth) * 30, 34, -Math.cos(azimuth) * 30);
+      scene.add(sun, new AmbientLight('#d5e4ee', 1.0));
 
       for (const { group, placement } of models) {
         group.rotation.y = placement.heading * Math.PI / 180;

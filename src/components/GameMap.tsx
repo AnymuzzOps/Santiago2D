@@ -7,8 +7,12 @@ import { createSantiagoGameStyle, type TileSourceKind } from '../map/style';
 import { DemoPixelMap } from './DemoPixelMap';
 import { DioramaLayer } from './DioramaLayer';
 import { ArchitectureLayer } from './ArchitectureLayer';
-import { terrainConfig } from '../map/terrain';
+import { applyTerrain, qualitySettings, resolveTerrain, terrainSourceId, verticalScale, type Quality } from '../map/terrain';
+import { VegetationLayer } from './VegetationLayer';
 import { MapPoiMarker, type MapPoiMarkerConstructor } from './MapPoiMarker';
+
+const terrainConfig = resolveTerrain(import.meta.env);
+const terrainExaggeration = verticalScale(import.meta.env.VITE_DEM_EXAGGERATION);
 
 const tileUrl = import.meta.env.VITE_TILE_URL?.trim();
 const tileAttribution = import.meta.env.VITE_TILE_ATTRIBUTION?.trim() || mapConfig.defaultAttribution;
@@ -16,7 +20,7 @@ const showManualPois = import.meta.env.VITE_ENABLE_MANUAL_POIS === 'true';
 const isPoiEditorEnabled = import.meta.env.VITE_ENABLE_POI_EDITOR === 'true';
 const requiredTilePlaceholders = ['{z}', '{x}', '{y}'];
 type CameraPresetKey = keyof typeof mapConfig.cameraPresets;
-type ViewMode = CameraPresetKey | 'plan';
+type ViewMode = CameraPresetKey | '';
 
 type TileSourceMode = TileSourceKind | 'empty' | 'invalid';
 
@@ -61,6 +65,7 @@ const detectTileSourceMode = (url?: string): TileSourceMode => {
 export function GameMap() {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const decodedTerrainTile = useRef(false);
   const [mapInstance, setMapInstance] = useState<MapLibreMap | null>(null);
   const [markerConstructor, setMarkerConstructor] = useState<MapPoiMarkerConstructor | null>(null);
   const [hasTileError, setHasTileError] = useState(false);
@@ -70,6 +75,8 @@ export function GameMap() {
   const [is3D, setIs3D] = useState(true);
   const [mapUnavailable, setMapUnavailable] = useState(false);
   const [terrainError, setTerrainError] = useState(false);
+  const [terrainEnabled, setTerrainEnabled] = useState(Boolean(terrainConfig));
+  const [quality, setQuality] = useState<Quality>('media');
 
   const tileSourceMode = detectTileSourceMode(tileUrl);
   const shouldRenderMapLibre = !mapUnavailable && (tileSourceMode === 'xyz' || tileSourceMode === 'tilejson');
@@ -104,25 +111,29 @@ export function GameMap() {
           attributionControl: false,
           maxPitch: 65,
           renderWorldCopies: false,
+          pixelRatio: Math.min(window.devicePixelRatio || 1, qualitySettings.media.pixelRatio),
+          maxTileCacheSize: 96,
+          maxTileCacheZoomLevels: 3,
         });
         mapRef.current = map;
 
         let vectorReady = false;
         map.on('sourcedata', (event) => {
+          if (event.sourceId === terrainSourceId && event.tile?.dem) decodedTerrainTile.current = true;
           if (event.sourceId === 'santiago' && event.tile?.state === 'loaded') {
             vectorReady = true;
             setHasTileError(false);
           }
         });
+        map.on('dragstart', () => setView(''));
         map.on('pitch', () => setIs3D(map.getPitch() > 4));
         map.on('error', (event: unknown) => {
           const mapError = event as { sourceId?: string; tile?: { source?: string } };
           const sourceId = mapError.sourceId ?? mapError.tile?.source;
           if ((!sourceId || sourceId === 'santiago') && !vectorReady) setHasTileError(true);
-          if (sourceId === 'santiago-dem' && map.getTerrain()) {
-            map.setTerrain(null);
+          if (sourceId === terrainSourceId) {
+            setTerrainEnabled(false);
             setTerrainError(true);
-            if (map.getSource('santiago-dem')) map.removeSource('santiago-dem');
           }
         });
 
@@ -139,12 +150,6 @@ export function GameMap() {
         }
         map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
         map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
-        map.once('load', () => {
-          if (!terrainConfig) return;
-          map.addSource('santiago-dem', terrainConfig);
-          map.setTerrain({ source: 'santiago-dem', exaggeration: 1 });
-        });
-
         setMapInstance(map);
         setMarkerConstructor(() => maplibregl.Marker);
       })
@@ -158,8 +163,33 @@ export function GameMap() {
       setMarkerConstructor(null);
       mapRef.current?.remove();
       mapRef.current = null;
+      decodedTerrainTile.current = false;
     };
   }, [shouldRenderMapLibre, tileSourceMode]);
+
+  useEffect(() => {
+    if (!mapInstance) return;
+    mapInstance.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualitySettings[quality].pixelRatio));
+    const source = terrainEnabled ? terrainConfig : undefined;
+    const checkCoverage = () => {
+      if (!decodedTerrainTile.current && mapInstance.getTerrain()?.source === terrainSourceId) {
+        setTerrainEnabled(false);
+        setTerrainError(true);
+      }
+    };
+    const sync = () => {
+      if (!source) decodedTerrainTile.current = false;
+      const needsCoverageCheck = source && !decodedTerrainTile.current;
+      applyTerrain(mapInstance, source, quality, terrainExaggeration);
+      if (needsCoverageCheck) mapInstance.once('idle', checkCoverage);
+    };
+    if (mapInstance.getLayer('background-paper')) sync();
+    else mapInstance.once('load', sync);
+    return () => {
+      mapInstance.off('load', sync);
+      mapInstance.off('idle', checkCoverage);
+    };
+  }, [mapInstance, terrainEnabled, quality]);
 
   useEffect(() => {
     if (!isPoiEditorEnabled || !shouldRenderMapLibre || !mapInstance) {
@@ -210,10 +240,10 @@ export function GameMap() {
     void navigator.clipboard?.writeText(poiEditorDraft.snippet);
   }, [poiEditorDraft]);
   const handleView = (next: ViewMode) => {
+    if (!next || !mapInstance) return;
     setView(next);
-    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850;
-    const preset = next === 'plan' ? { pitch: 0, bearing: 0 } : mapConfig.cameraPresets[next];
-    mapInstance?.easeTo({ ...preset, duration });
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1300;
+    mapInstance.easeTo({ ...mapConfig.cameraPresets[next], duration });
   };
 
   return (
@@ -239,6 +269,7 @@ export function GameMap() {
           <>
             <DioramaLayer enabled={is3D} map={mapInstance} />
             <ArchitectureLayer map={mapInstance} />
+            <VegetationLayer map={mapInstance} quality={quality} />
             {showManualPois && (
               <MapPoiMarker
                 map={mapInstance}
@@ -248,12 +279,24 @@ export function GameMap() {
                 onSelect={handleSelectCustomPoi}
               />
             )}
-            <div className="view-switcher" role="group" aria-label="Perspectiva">
-              <button type="button" disabled={!mapInstance} aria-pressed={!is3D} onClick={() => handleView('plan')}>2D</button>
-              <button type="button" disabled={!mapInstance} aria-pressed={is3D && view !== 'sanCristobalProvidencia'} onClick={() => handleView('costaneraHigh')}>Isométrica</button>
-              <button type="button" disabled={!mapInstance} aria-pressed={view === 'sanCristobalProvidencia' && is3D} onClick={() => handleView('sanCristobalProvidencia')}>San Cristóbal</button>
+            <div className="view-switcher terrain-controls" role="group" aria-label="Vista y calidad">
+              <select aria-label="Perspectiva" value={view} disabled={!mapInstance} onChange={(event) => handleView(event.target.value as ViewMode)}>
+                {!view && <option value="">Vista libre</option>}
+                {Object.entries(mapConfig.cameraPresets).map(([key, preset]) => <option key={key} value={key}>{preset.label}</option>)}
+              </select>
+              <select aria-label="Calidad gráfica" value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>
+                <option value="baja">Baja</option>
+                <option value="media">Media</option>
+                <option value="alta">Alta</option>
+              </select>
+              {terrainConfig && (
+                <button type="button" aria-pressed={terrainEnabled} onClick={() => {
+                  setTerrainError(false);
+                  setTerrainEnabled((enabled) => !enabled);
+                }}>Relieve</button>
+              )}
             </div>
-            {is3D && <span className="architecture-note">Arquitectura estilizada</span>}
+            {is3D && <span className="architecture-note">Arquitectura estilizada{quality !== 'baja' && ' · vegetación ilustrativa'}</span>}
           </>
         )}
         {shouldRenderMapLibre && selectedCustomPoi && (

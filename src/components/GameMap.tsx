@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { mapConfig } from '../config/mapConfig';
 import { customPois, customPoiTypeLabels, type CustomPoi } from '../data/customPois';
 import { createSantiagoGameStyle, type TileSourceKind } from '../map/style';
 import { DemoPixelMap } from './DemoPixelMap';
 import { DioramaLayer } from './DioramaLayer';
-import { TerrainAtmosphereLayer } from './TerrainAtmosphereLayer';
+import { ArchitectureLayer } from './ArchitectureLayer';
+import { terrainConfig } from '../map/terrain';
 import { MapPoiMarker, type MapPoiMarkerConstructor } from './MapPoiMarker';
 
 const tileUrl = import.meta.env.VITE_TILE_URL?.trim();
 const tileAttribution = import.meta.env.VITE_TILE_ATTRIBUTION?.trim() || mapConfig.defaultAttribution;
+const showManualPois = import.meta.env.VITE_ENABLE_MANUAL_POIS === 'true';
 const isPoiEditorEnabled = import.meta.env.VITE_ENABLE_POI_EDITOR === 'true';
 const requiredTilePlaceholders = ['{z}', '{x}', '{y}'];
 type CameraPresetKey = keyof typeof mapConfig.cameraPresets;
+type ViewMode = CameraPresetKey | 'plan';
 
 type TileSourceMode = TileSourceKind | 'empty' | 'invalid';
 
@@ -62,12 +66,14 @@ export function GameMap() {
   const [hasTileError, setHasTileError] = useState(false);
   const [selectedCustomPoi, setSelectedCustomPoi] = useState<CustomPoi | null>(null);
   const [poiEditorDraft, setPoiEditorDraft] = useState<PoiEditorDraft | null>(null);
-  const [isDioramaEnabled, setIsDioramaEnabled] = useState(true);
-  const [activeCameraPreset, setActiveCameraPreset] = useState<CameraPresetKey>('costaneraHigh');
+  const [view, setView] = useState<ViewMode>('costaneraHigh');
+  const [is3D, setIs3D] = useState(true);
+  const [mapUnavailable, setMapUnavailable] = useState(false);
+  const [terrainError, setTerrainError] = useState(false);
 
   const tileSourceMode = detectTileSourceMode(tileUrl);
-  const shouldRenderDemoPixelMap = tileSourceMode === 'empty';
-  const shouldRenderMapLibre = tileSourceMode === 'xyz' || tileSourceMode === 'tilejson';
+  const shouldRenderMapLibre = !mapUnavailable && (tileSourceMode === 'xyz' || tileSourceMode === 'tilejson');
+  const shouldRenderDemoPixelMap = !shouldRenderMapLibre;
   const hasTileUrlFormatWarning = tileSourceMode === 'invalid';
 
   useEffect(() => {
@@ -83,7 +89,8 @@ export function GameMap() {
           return;
         }
 
-        const maplibregl = maplibreModule.default;
+        const maplibregl = maplibreModule;
+        maplibregl.setWorkerUrl(workerUrl);
         const map = new maplibregl.Map({
           container: mapContainerRef.current,
           style: createSantiagoGameStyle(tileUrl, tileAttribution, tileSourceMode),
@@ -95,13 +102,27 @@ export function GameMap() {
           pitch: mapConfig.dioramaPitch,
           bearing: mapConfig.dioramaBearing,
           attributionControl: false,
+          maxPitch: 65,
+          renderWorldCopies: false,
         });
+        mapRef.current = map;
 
+        let vectorReady = false;
+        map.on('sourcedata', (event) => {
+          if (event.sourceId === 'santiago' && event.tile?.state === 'loaded') {
+            vectorReady = true;
+            setHasTileError(false);
+          }
+        });
+        map.on('pitch', () => setIs3D(map.getPitch() > 4));
         map.on('error', (event: unknown) => {
           const mapError = event as { sourceId?: string; tile?: { source?: string } };
           const sourceId = mapError.sourceId ?? mapError.tile?.source;
-          if (sourceId === 'santiago') {
-            setHasTileError(true);
+          if ((!sourceId || sourceId === 'santiago') && !vectorReady) setHasTileError(true);
+          if (sourceId === 'santiago-dem' && map.getTerrain()) {
+            map.setTerrain(null);
+            setTerrainError(true);
+            if (map.getSource('santiago-dem')) map.removeSource('santiago-dem');
           }
         });
 
@@ -113,20 +134,22 @@ export function GameMap() {
           'top-right',
         );
 
-        map.addControl(
-          new maplibregl.AttributionControl({
-            customAttribution: tileAttribution,
-            compact: false,
-          }),
-          'bottom-right',
-        );
+        if (document.fullscreenEnabled) {
+          map.addControl(new maplibregl.FullscreenControl({ container: map.getContainer().parentElement ?? map.getContainer() }), 'top-right');
+        }
+        map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+        map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
+        map.once('load', () => {
+          if (!terrainConfig) return;
+          map.addSource('santiago-dem', terrainConfig);
+          map.setTerrain({ source: 'santiago-dem', exaggeration: 1 });
+        });
 
-        mapRef.current = map;
         setMapInstance(map);
         setMarkerConstructor(() => maplibregl.Marker);
       })
       .catch(() => {
-        setHasTileError(true);
+        if (isMounted) setMapUnavailable(true);
       });
 
     return () => {
@@ -186,100 +209,52 @@ export function GameMap() {
 
     void navigator.clipboard?.writeText(poiEditorDraft.snippet);
   }, [poiEditorDraft]);
-  const handleCameraPreset = useCallback((presetKey: CameraPresetKey) => {
-    const preset = mapConfig.cameraPresets[presetKey];
-    setActiveCameraPreset(presetKey);
-    setIsDioramaEnabled(true);
-    mapInstance?.easeTo({
-      bearing: preset.bearing,
-      center: preset.center,
-      duration: 900,
-      pitch: preset.pitch,
-      zoom: preset.zoom,
-    });
-  }, [mapInstance]);
-
-  const showTileErrorNotice = shouldRenderMapLibre && hasTileError;
+  const handleView = (next: ViewMode) => {
+    setView(next);
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850;
+    const preset = next === 'plan' ? { pitch: 0, bearing: 0 } : mapConfig.cameraPresets[next];
+    mapInstance?.easeTo({ ...preset, duration });
+  };
 
   return (
     <section className="map-card" aria-label="Mapa interactivo de Santiago2D">
       <div className="map-frame">
-        {shouldRenderDemoPixelMap ? (
-          <DemoPixelMap />
-        ) : (
-          <div ref={mapContainerRef} className="game-map" />
-        )}
-        {shouldRenderDemoPixelMap && (
-          <div className="demo-mode-card" role="status">
-            <strong>Modo demo sin tiles</strong>
-            <span>
-              Maqueta local pixel art. Define <code>VITE_TILE_URL</code> para
-              activar MapLibre con una fuente legal de vector tiles.
-            </span>
+        {shouldRenderDemoPixelMap ? <DemoPixelMap /> : <div ref={mapContainerRef} className="game-map" />}
+        <div className="map-brand">
+          <h1>Santiago2D</h1>
+          <span>{shouldRenderDemoPixelMap ? 'Maqueta sin cartografía' : 'Santiago de Chile'}</span>
+        </div>
+        {(hasTileError || mapUnavailable || hasTileUrlFormatWarning) && (
+          <div className="map-notice" role="status">
+            <strong>Cartografía no disponible</strong>
+            {!shouldRenderDemoPixelMap && (
+              <button type="button" onClick={() => setMapUnavailable(true)}>Abrir maqueta local</button>
+            )}
           </div>
         )}
-        {hasTileUrlFormatWarning && (
-          <div className="map-notice map-notice--warning" role="status">
-            <strong>Formato de tiles no compatible</strong>
-            <span>
-              Usa una URL XYZ con <code>{'{z}'}</code>, <code>{'{x}'}</code> y <code>{'{y}'}</code>,
-              o una URL TileJSON que contenga <code>.json</code>.
-            </span>
-          </div>
-        )}
-        {showTileErrorNotice && (
-          <div className="map-notice map-notice--warning" role="status">
-            <strong>No pudimos cargar los tiles</strong>
-            <span>
-              Revisa que <code>VITE_TILE_URL</code> apunte a una fuente legal,
-              activa y compatible con MapLibre. La app sigue disponible.
-            </span>
-          </div>
+        {shouldRenderMapLibre && terrainError && (
+          <div className="terrain-notice" role="status">Relieve no disponible</div>
         )}
         {shouldRenderMapLibre && (
           <>
-            <TerrainAtmosphereLayer enabled={isDioramaEnabled} map={mapInstance} />
-            <DioramaLayer enabled={isDioramaEnabled} map={mapInstance} />
-            <MapPoiMarker
-              map={mapInstance}
-              markerConstructor={markerConstructor}
-              pois={visibleCustomPois}
-              selectedPoiId={selectedCustomPoi?.id}
-              onSelect={handleSelectCustomPoi}
-            />
-          </>
-        )}
-        {shouldRenderMapLibre && isDioramaEnabled && (
-          <div className="diorama-mode-badge" role="status">
-            Modo diorama experimental
-          </div>
-        )}
-        {shouldRenderMapLibre && (
-          <div className="map-view-controls" aria-label="Controles de vista del mapa">
-            <button
-              type="button"
-              className={`diorama-toggle ${isDioramaEnabled ? 'diorama-toggle--active' : ''}`}
-              onClick={() => setIsDioramaEnabled((enabled) => !enabled)}
-              aria-pressed={isDioramaEnabled}
-              aria-label="Activar o desactivar capa diorama experimental"
-            >
-              <span>Diorama 2.5D</span>
-              <strong>{isDioramaEnabled ? 'Activo' : 'Plano'}</strong>
-            </button>
-            <div className="camera-presets" role="group" aria-label="Presets de cámara">
-              {Object.entries(mapConfig.cameraPresets).map(([presetKey, preset]) => (
-                <button
-                  key={presetKey}
-                  type="button"
-                  className={activeCameraPreset === presetKey ? 'camera-presets__button camera-presets__button--active' : 'camera-presets__button'}
-                  onClick={() => handleCameraPreset(presetKey as CameraPresetKey)}
-                  aria-pressed={activeCameraPreset === presetKey}
-                >
-                  {preset.label}
-                </button>
-              ))}
+            <DioramaLayer enabled={is3D} map={mapInstance} />
+            <ArchitectureLayer map={mapInstance} />
+            {showManualPois && (
+              <MapPoiMarker
+                map={mapInstance}
+                markerConstructor={markerConstructor}
+                pois={visibleCustomPois}
+                selectedPoiId={selectedCustomPoi?.id}
+                onSelect={handleSelectCustomPoi}
+              />
+            )}
+            <div className="view-switcher" role="group" aria-label="Perspectiva">
+              <button type="button" disabled={!mapInstance} aria-pressed={!is3D} onClick={() => handleView('plan')}>2D</button>
+              <button type="button" disabled={!mapInstance} aria-pressed={is3D && view !== 'sanCristobalProvidencia'} onClick={() => handleView('costaneraHigh')}>Isométrica</button>
+              <button type="button" disabled={!mapInstance} aria-pressed={view === 'sanCristobalProvidencia' && is3D} onClick={() => handleView('sanCristobalProvidencia')}>San Cristóbal</button>
             </div>
-          </div>
+            {is3D && <span className="architecture-note">Arquitectura estilizada</span>}
+          </>
         )}
         {shouldRenderMapLibre && selectedCustomPoi && (
           <aside className="real-map-info-panel" aria-live="polite" aria-label="Información del punto seleccionado">
@@ -315,7 +290,6 @@ export function GameMap() {
             </div>
           </aside>
         )}
-        <div className="pixel-badge">{mapConfig.zoneName}</div>
       </div>
     </section>
   );

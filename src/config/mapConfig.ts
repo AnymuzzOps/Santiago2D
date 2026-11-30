@@ -2,7 +2,6 @@ type LngLatTuple = [number, number];
 type BoundsTuple = [LngLatTuple, LngLatTuple];
 
 export const mapConfig = {
-  zoneName: 'Providencia · Santiago',
   initialCenter: [-70.6037, -33.4194] as LngLatTuple,
   initialZoom: 15.85,
   dioramaPitch: 58,
@@ -23,11 +22,11 @@ export const mapConfig = {
       bearing: -12,
     },
   },
-  minZoom: 10,
-  maxZoom: 18,
+  minZoom: 9,
+  maxZoom: 19,
   navigationBounds: [
-    [-70.6705, -33.475],
-    [-70.535, -33.374],
+    [-71.05, -33.79],
+    [-70.25, -33.16],
   ] as BoundsTuple,
-  defaultAttribution: '© OpenStreetMap contributors',
+  defaultAttribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
 };

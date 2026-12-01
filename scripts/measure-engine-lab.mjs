@@ -7,6 +7,7 @@ import { authorizeStadiaRequest, safeError, withDeadline } from './providencia-b
 const [base, out] = process.argv.slice(2);
 assert.ok(base && out, 'Uso: measure-engine-lab.mjs URL SALIDA');
 const key = process.env.SANTIAGO_STADIA_KEY;
+const strictServices = process.env.SANTIAGO_LAB_STRICT === '1';
 const browser = await chromium.launch({ channel: process.env.CHROMIUM_PATH ? undefined : 'chromium',
   executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const poses = {
@@ -20,7 +21,9 @@ const results = [];
 await mkdir(out, { recursive: true });
 const round = (n) => Math.round(n * 10) / 10;
 try {
-  for (const [device, viewport] of Object.entries(profiles)) for (const [name, pose] of Object.entries(poses)) for (const mode of modes) {
+  const devices = Object.entries(profiles).filter(([name]) => !process.env.SANTIAGO_LAB_DEVICE || process.env.SANTIAGO_LAB_DEVICE === name);
+  assert.ok(devices.length > 0, 'Perfil inválido');
+  for (const [device, viewport] of devices) for (const [name, pose] of Object.entries(poses)) for (const mode of modes) {
     const page = await browser.newPage({ viewport, isMobile: device === 'movil', hasTouch: device === 'movil' });
     const url = new URL(base);
     if (mode === 'actual') {
@@ -50,7 +53,7 @@ try {
         await page.waitForFunction((strict) => {
           const data = document.querySelector('.premium-diagnostics')?.dataset;
           return strict ? data?.vector === 'activa' && data.dem === 'activo' : data && document.querySelector('.maplibregl-canvas');
-        }, Boolean(key), { timeout: 35_000, polling: 200 });
+        }, strictServices, { timeout: 35_000, polling: 200 });
         if (name !== 'panoramica') await page.waitForFunction(() => window.currentUrban?.buildings > 0,
           undefined, { timeout: 30_000, polling: 200 });
       } else {

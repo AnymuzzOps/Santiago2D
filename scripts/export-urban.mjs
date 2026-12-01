@@ -20,9 +20,15 @@ const terrain = environmentFile ? JSON.parse(await readFile(environmentFile, 'ut
 function heightAt(point) {
   const [x, z] = projectLocal(point);
   const [west, north, east, south] = terrain.bounds;
-  const column = Math.max(0, Math.min(terrain.size - 1, Math.round((x - west) / (east - west) * (terrain.size - 1))));
-  const row = Math.max(0, Math.min(terrain.size - 1, Math.round((z - north) / (south - north) * (terrain.size - 1))));
-  return terrain.heights[row * terrain.size + column];
+  const edge = terrain.size - 1;
+  const gx = Math.max(0, Math.min(edge, (x - west) / (east - west) * edge));
+  const gz = Math.max(0, Math.min(edge, (z - north) / (south - north) * edge));
+  const column = Math.min(edge - 1, Math.floor(gx)), row = Math.min(edge - 1, Math.floor(gz));
+  const u = gx - column, v = gz - row;
+  const at = row * terrain.size + column;
+  const h = terrain.heights;
+  return ((1 - u) * h[at] + u * h[at + 1]) * (1 - v)
+    + ((1 - u) * h[at + terrain.size] + u * h[at + terrain.size + 1]) * v;
 }
 const cells = new Map();
 const attributes = {};

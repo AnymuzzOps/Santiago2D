@@ -17,9 +17,31 @@ def add_environment(data, asset_path):
     heights = terrain["heights"]
 
     def elevation(x, z):
-        col = min(n - 1, max(0, round((x - x0) / (x1 - x0) * (n - 1))))
-        row = min(n - 1, max(0, round((z - z0) / (z1 - z0) * (n - 1))))
-        return heights[row * n + col]
+        gx = min(n - 1, max(0, (x - x0) / (x1 - x0) * (n - 1)))
+        gz = min(n - 1, max(0, (z - z0) / (z1 - z0) * (n - 1)))
+        col, row = min(n - 2, int(gx)), min(n - 2, int(gz))
+        u, v = gx - col, gz - row
+        index = row * n + col
+        return ((1 - u) * heights[index] + u * heights[index + 1]) * (1 - v) + (
+            (1 - u) * heights[index + n] + u * heights[index + n + 1]) * v
+
+    def clip_polygon(points):
+        for axis, bound, sign in [(0, x0, 1), (0, x1, -1), (1, z0, 1), (1, z1, -1)]:
+            output = []
+            if not points:
+                break
+            prev = points[-1]
+            for point in points:
+                outside = (point[axis] - bound) * sign < 0
+                previous_outside = (prev[axis] - bound) * sign < 0
+                if outside != previous_outside:
+                    t = (bound - prev[axis]) / (point[axis] - prev[axis])
+                    output.append(tuple(prev[i] + t * (point[i] - prev[i]) for i in range(2)))
+                if not outside:
+                    output.append(point)
+                prev = point
+            points = output
+        return points
 
     def material(name, color, roughness=0.9):
         result = bpy.data.materials.new(name)
@@ -67,7 +89,7 @@ def add_environment(data, asset_path):
     def cover(name, polygons, style, offset):
         points, faces = [], []
         for polygon in polygons:
-            polygon = polygon[:-1]
+            polygon = clip_polygon(polygon[:-1])
             first = len(points)
             points.extend((x, -z, elevation(x, z) + offset) for x, z in polygon)
             face = list(range(first, len(points)))
@@ -94,9 +116,12 @@ def add_environment(data, asset_path):
                           (x + dz * w / length, z - dx * w / length),
                           (nx + dz * w / length, nz - dx * w / length),
                           (nx - dz * w / length, nz + dx * w / length)]
+                across = clip_polygon(across)
+                if len(across) < 3:
+                    continue
                 first = len(vertices)
                 vertices.extend((u, -v, elevation(u, v) + 0.27) for u, v in across)
-                faces.append(tuple(range(first, first + 4)))
+                faces.append(tuple(range(first, len(vertices))))
         streets = mesh("Sendas" if paths else "Calles", vertices, faces, paving if paths else asphalt)
         if streets:
             uv = streets.data.uv_layers.new(name="UV")

@@ -38,7 +38,7 @@ const scale = 940;
 const image = join(workspace, 'pilot.png');
 run('blender', ['-b', '-t', '4', '--python-exit-code', '1', '--python', 'scripts/render-urban.py', '--',
   join(output, 'lod2', 'manifest.json'), image, '--center', ...origin.map(String), '--grid', '2',
-  '--scale', String(scale / 2), '--samples', '8', ...(environmentFile ? ['--environment', environmentFile, '--environment-glb', join(output, 'environment.glb')] : [])]);
+  '--scale', String(scale / 2), '--samples', '16', ...(environmentFile ? ['--environment', environmentFile, '--environment-glb', join(output, 'environment.glb')] : [])]);
 for (const [z, size] of [[0, 256], [1, 512], [2, 1024]]) {
   const folder = join(output, 'iso', String(z));
   await mkdir(folder, { recursive: true });

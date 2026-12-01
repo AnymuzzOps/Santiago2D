@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
 import { Vector2, Vector3, ShapeUtils } from 'three';
 import { projectLocal } from '../src/map/urban/footprints.ts';
 import { containsGroundPoint } from '../src/map/vegetation.ts';
@@ -26,14 +27,15 @@ const types = [
   { name: 'Juntas claras', color: [0.43, 0.52, 0.56, 1], metallic: 0.62, roughness: 0.46 },
   { name: 'Coronación y basamento', color: [0.22, 0.24, 0.25, 1], metallic: 0.25, roughness: 0.65 },
 ];
-const layers = types.map(() => ({ positions: [], normals: [] }));
+const layers = types.map(() => ({ positions: [], normals: [], uvs: [] }));
 const vertex = (x, z, y, scale) => [x * scale, y, z * scale];
-function triangle(material, a, b, c) {
+function triangle(material, a, b, c, uv = [[0, 0], [0, 1], [1, 1]]) {
   const normal = new Vector3(...b).sub(new Vector3(...a))
     .cross(new Vector3(...c).sub(new Vector3(...a))).normalize().toArray();
   if (normal.every((n) => n === 0)) return;
   layers[material].positions.push(...a, ...b, ...c);
   layers[material].normals.push(...normal, ...normal, ...normal);
+  layers[material].uvs.push(...uv.flat());
 }
 
 function band(low, high, lowerScale, upperScale, materialForEdge) {
@@ -43,8 +45,9 @@ function band(low, high, lowerScale, upperScale, materialForEdge) {
     const a = vertex(ax, az, low, lowerScale), b = vertex(bx, bz, low, lowerScale);
     const c = vertex(bx, bz, high, upperScale), d = vertex(ax, az, high, upperScale);
     const material = materialForEdge(i);
-    triangle(material, a, d, c);
-    triangle(material, a, c, b);
+    const columns = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 5));
+    triangle(material, a, d, c, [[0, 0], [0, 1], [columns, 1]]);
+    triangle(material, a, c, b, [[0, 0], [columns, 1], [columns, 0]]);
   }
 }
 
@@ -64,17 +67,50 @@ for (const [a, b, c] of ShapeUtils.triangulateShape(ring.map(([x, z]) => new Vec
   triangle(3, ...[a, b, c].map((index) => vertex(...ring[index], height, 0.94)));
 }
 
-// A single mesh, four static opaque materials, no external textures or decoder.
+// Original tileable glazing: four floor slabs, vertical joints and reflected sky.
+function glassImage() {
+  const size = 64;
+  const pixels = Buffer.alloc(size * (size * 3 + 1));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const joint = x % 32 < 2 || y % 16 < 2;
+    const sill = y % 16 > 11;
+    const sky = Math.sin((x + y * 0.45) * (2 * Math.PI / size));
+    const shade = Math.round(joint ? 218 : (sill ? 117 : 168) + sky * 22 + (y % 16) * 2);
+    const offset = y * (1 + size * 3) + 1 + x * 3;
+    pixels.set([shade - 24, shade - 7, Math.min(255, shade + 19)], offset);
+  }
+  function chunk(name, data) {
+    const type = Buffer.from(name, 'ascii');
+    let crc = -1;
+    for (const byte of Buffer.concat([type, data])) {
+      crc ^= byte;
+      for (let i = 0; i < 8; i++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
+    const sizeField = Buffer.alloc(4), sum = Buffer.alloc(4);
+    sizeField.writeUInt32BE(data.length);
+    sum.writeUInt32BE((crc ^ -1) >>> 0);
+    return Buffer.concat([sizeField, type, data, sum]);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// A single mesh with four static opaque materials and one embedded image.
 const buffers = [], bufferViews = [], accessors = [];
 let offset = 0;
-function attribute(values, position) {
+function attribute(values, position, stride = 3) {
   const data = Buffer.alloc(values.length * 4);
   values.forEach((value, index) => data.writeFloatLE(value, index * 4));
   const bufferView = bufferViews.length;
   bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: data.length, target: 34962 });
   buffers.push(data);
   offset += data.length;
-  const accessor = { bufferView, componentType: 5126, type: 'VEC3', count: values.length / 3 };
+  const accessor = { bufferView, componentType: 5126, type: stride === 3 ? 'VEC3' : 'VEC2', count: values.length / stride };
   if (position) {
     accessor.min = [0, 1, 2].map((axis) => Math.min(...values.filter((_, i) => i % 3 === axis)));
     accessor.max = [0, 1, 2].map((axis) => Math.max(...values.filter((_, i) => i % 3 === axis)));
@@ -82,16 +118,25 @@ function attribute(values, position) {
   accessors.push(accessor);
   return accessors.length - 1;
 }
-const primitives = layers.map(({ positions, normals }, material) => ({
-  material, attributes: { POSITION: attribute(positions, true), NORMAL: attribute(normals, false) },
+const primitives = layers.map(({ positions, normals, uvs }, material) => ({
+  material, attributes: { POSITION: attribute(positions, true), NORMAL: attribute(normals, false),
+    ...(material < 2 ? { TEXCOORD_0: attribute(uvs, false, 2) } : {}) },
 }));
+const png = glassImage();
+const imageView = bufferViews.length;
+bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: png.length });
+const padding = Buffer.alloc((4 - png.length % 4) % 4);
+buffers.push(png, padding);
+offset += png.length + padding.length;
 const document = {
   asset: { version: '2.0', generator: 'Santiago2D', copyright: 'Santiago2D, CC BY 4.0; huella OpenStreetMap, ODbL 1.0' },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: tower.properties.name }],
   meshes: [{ primitives }],
-  materials: types.map(({ name, color, metallic, roughness, emissive }) => ({
+  images: [{ bufferView: imageView, mimeType: 'image/png' }], textures: [{ source: 0 }],
+  materials: types.map(({ name, color, metallic, roughness, emissive }, index) => ({
     name, doubleSided: true, emissiveFactor: emissive,
-    pbrMetallicRoughness: { baseColorFactor: color, metallicFactor: metallic, roughnessFactor: roughness },
+    pbrMetallicRoughness: { baseColorFactor: color, metallicFactor: metallic, roughnessFactor: roughness,
+      ...(index < 2 ? { baseColorTexture: { index: 0 } } : {}) },
   })),
   buffers: [{ byteLength: offset }], bufferViews, accessors,
 };

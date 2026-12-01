@@ -8,7 +8,7 @@ import { authorizeStadiaRequest, safeError, withDeadline } from './providencia-b
 const [before, after, output] = process.argv.slice(2);
 assert.ok(before && after && output, 'Uso: compare-providencia.mjs URL_ANTES URL_DESPUÉS SALIDA');
 const cameras = { panoramica: '-70.6068,-33.4177,14.7,47,-20',
-  barrio: '-70.6048,-33.4191,16.65,55,-20', cercana: '-70.6068,-33.4178,17.45,56,-20' };
+  barrio: '-70.6048,-33.4191,16.65,55,-20', cercana: '-70.6068,-33.4157,17.1,48,-20' };
 const scene = process.env.SANTIAGO_SCENE || 'barrio';
 const target = process.env.SANTIAGO_DEVICE || 'escritorio';
 const repeats = Number(process.env.SANTIAGO_PASSES || 3);

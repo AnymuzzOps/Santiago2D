@@ -8,7 +8,11 @@ export type TreeFeature = Feature<Polygon, TreeProperties>;
 export type TreeCollection = FeatureCollection<Polygon, TreeProperties>;
 
 const metersPerDegree = 111_320;
-const canopyColors = ['#4e6342', '#5a7050', '#687b4e', '#465f48', '#758453'];
+const canopyColors = [
+  ['#4b5839', '#62754d', '#849266'],
+  ['#394e40', '#536e56', '#73896c'],
+  ['#576342', '#707c4d', '#8f995f'],
+];
 
 function hash(x: number, y: number, salt: number) {
   let value = Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca6b) ^ salt;
@@ -70,13 +74,17 @@ export function treeGeometry(point: Anchor, origin: TreeOrigin): TreeFeature[] {
   const height = 4 + hash(x, y, 119) * 7;
   const radius = 0.9 + hash(x, y, 7) * 1.6;
   const longitudeScale = metersPerDegree * Math.cos(point[1] * Math.PI / 180);
-  const color = canopyColors[Math.floor(hash(x, y, 321) * canopyColors.length)];
+  const colors = canopyColors[Math.floor(hash(x, y, 321) * canopyColors.length)];
+  const rotation = hash(x, y, 131) * Math.PI;
+  const lean = radius * (hash(x, y, 901) - 0.5) * 0.62;
 
-  function part(kind: TreePart, width: number, base: number, top: number, tint: string, offset = 0): TreeFeature {
-    const ring: Position[] = Array.from({ length: 6 }, (_, corner) => {
-      const angle = corner * Math.PI / 3;
-      return [point[0] + (offset + Math.cos(angle) * width) / longitudeScale,
-        point[1] + (-offset + Math.sin(angle) * width) / metersPerDegree];
+  function part(kind: TreePart, width: number, base: number, top: number, tint: string,
+    east = 0, north = 0, aspect = 1): TreeFeature {
+    const ring: Position[] = Array.from({ length: 8 }, (_, corner) => {
+      const angle = rotation + corner * Math.PI / 4;
+      const variation = 0.87 + hash(x, y, 479 + corner * 53) * 0.26;
+      return [point[0] + (east + Math.cos(angle) * width * variation) / longitudeScale,
+        point[1] + (north + Math.sin(angle) * width * aspect * variation) / metersPerDegree];
     });
     ring.push(ring[0]);
     return {
@@ -87,8 +95,10 @@ export function treeGeometry(point: Anchor, origin: TreeOrigin): TreeFeature[] {
   }
 
   return [
-    part('sombra', radius, 0, 0, '#263224', height * 0.45),
-    part('tronco', 0.22, 0, height * 0.6, '#695849'),
-    part('copa', radius, height * 0.48, height, color),
+    part('sombra', radius, 0, 0, '#263224', height * 0.33, -height * 0.33, 0.78),
+    part('tronco', 0.18, 0, height * 0.58, '#68584a'),
+    part('copa', radius * 0.63, height * 0.44, height * 0.66, colors[0]),
+    part('copa', radius, height * 0.66, height * 0.84, colors[1], lean),
+    part('copa', radius * 0.68, height * 0.84, height, colors[2], lean * 1.4, lean / 2, 0.92),
   ];
 }

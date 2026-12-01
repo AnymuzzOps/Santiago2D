@@ -1,6 +1,6 @@
 import { Color } from 'three';
 import { type Building, type Lod, type Point } from './footprints.ts';
-import { atlasUv, families, materialColors } from './materials.ts';
+import { atlasUv, families, materialColors, panels } from './materials.ts';
 import { roofSurface, type Vertex } from './roofs.ts';
 
 type Buffers = { positions: Float32Array; normals: Float32Array; colors: Float32Array; uvs: Float32Array };
@@ -11,6 +11,29 @@ const area = (ring: Point[]) => ring.reduce((sum, [x, y], index) => {
   const [nx, ny] = ring[(index + 1) % ring.length];
   return sum + x * ny - nx * y;
 }, 0);
+
+function facadePanel(building: Building, edge: number, bay: number, floor: number, floors: number, entry: boolean) {
+  const elevation = (Math.imul(building.id, 31) + edge * 17) >>> 0;
+  const variant = (elevation + bay * 7) % 5;
+  if (entry) return building.family === 'comercio' ? panels.shopfront : 10;
+  if (floor === 0 && building.family === 'comercio') return panels.shopfront;
+  if (floor === 0 && floors > 2 && building.family !== 'torre' && variant < 2) return panels.base;
+  const blank = edge > 0 && elevation % 7 === 0;
+  if (building.facade === 'brick') return blank ? panels.brick : panels.brickWindow;
+  if (building.facade === 'concrete') return blank ? panels.concrete : panels.concreteWindow;
+  if (building.facade === 'metal' || building.facade === 'zinc') return blank ? panels.metal : panels.metalWindow;
+  if (building.facade === 'glass') return panels.curtain;
+  if (blank) return panels.service;
+  if (building.family === 'torre') {
+    if (floor === floors - 1 || floor % 9 === 4) return panels.ribbon;
+    return variant < 2 ? panels.glass : panels.curtain;
+  }
+  if (building.family === 'departamentos') {
+    return floor === floors - 1 ? panels.terrace : variant < 3 ? panels.loggia : panels.concreteWindow;
+  }
+  const family = families[building.family];
+  return family.facade < 6 && variant < 2 ? family.facade + 10 : family.facade;
+}
 
 export function buildChunk(buildings: Building[], lod: Exclude<Lod, 0>): MeshChunk {
   const start = performance.now();
@@ -77,28 +100,47 @@ export function buildChunk(buildings: Building[], lod: Exclude<Lod, 0>): MeshChu
           const heightA = shape.eaves(a), heightB = shape.eaves(b);
           const point = (u: number, v: number): Vertex => [a[0] + dx * u,
             base + (heightA + (heightB - heightA) * u - base) * v, a[1] + dz * u];
+          const angle = -Math.atan2(dz, dx);
+          const addFixture = (u: number, v: number, width: number, height: number, depth: number, offset: number) => {
+            if (fixtures.length - beforeFixtures >= 7 * 40) return;
+            const center = point(u, v);
+            fixtures.push(center[0] + dz / length * offset, center[1], center[2] - dx / length * offset,
+              width, height, depth, angle);
+          };
+          if (lod > 1 && ringIndex === 0 && length > 3.5 && building.roof === 'flat') {
+            if (lod === 3) {
+              addFixture(0.5, 1, length, 0.46, 0.26, -0.12);
+            } else {
+              // Keep the silhouette in the facade batch at medium LOD.
+              const start = point(0, 1), end = point(1, 1);
+              const upperStart: Vertex = [start[0], start[1] + 0.33, start[2]];
+              const upperEnd: Vertex = [end[0], end[1] + 0.33, end[2]];
+              color.set(roof).multiplyScalar(0.87);
+              triangle(start, upperStart, upperEnd, color, panels.concrete, [[0,0],[0,1],[1,1]]);
+              triangle(start, upperEnd, end, color, panels.concrete, [[0,0],[1,1],[1,0]]);
+            }
+          }
           for (let bay = 0; bay < bays; bay++) for (let floor = 0; floor < floors; floor++) {
             const u = bay / bays, v = floor / floors;
             const left = point(u, v), right = point((bay + 1) / bays, v);
             const upperLeft = point(u, (floor + 1) / floors), upperRight = point((bay + 1) / bays, (floor + 1) / floors);
             const entry = ringIndex === 0 && edge === 0 && bay === 0 && floor === 0 && length > 3;
-            const alternate = family.facade < 6 && Math.abs(Math.imul(building.id, 31) + edge * 17 + bay * 7) % 5 < 2;
-            const panel = lod === 1 || length < 1.8 ? 0 : entry ? 10 : family.facade + (alternate ? 10 : 0);
-            color.set(wall).multiplyScalar(floor === 0 && lod > 1 ? 0.86 : 1);
+            const panel = lod === 1 || length < 1.8 ? panels.plaster
+              : facadePanel(building, edge, bay, floor, floors, entry);
+            color.set(wall).multiplyScalar(floor === 0 && lod > 1 ? 0.81 : 1);
             triangle(left, upperLeft, upperRight, color, panel, [[0,0],[0,1],[1,1]]);
             triangle(left, upperRight, right, color, panel, [[0,0],[1,1],[1,0]]);
-            if (lod !== 3 || ringIndex !== 0 || bay % 2 !== 0 || length < 3 || fixtures.length - beforeFixtures >= 7 * 40) continue;
-            const balcony = building.family === 'departamentos' && floor > 0;
+            if (lod !== 3 || ringIndex !== 0 || bay % 2 !== 0 || length < 3) continue;
+            const balcony = panel === panels.loggia || panel === panels.terrace;
             const awning = building.family === 'comercio' && floor === 0;
             const sill = ['casa', 'historico'].includes(building.family);
             if (!balcony && !awning && !sill) continue;
-            const center = point((bay + 0.5) / bays, awning ? (floor + 0.79) / floors : (floor + 0.18) / floors);
-            const extension = balcony || awning ? 1.0 : 0.22;
-            fixtures.push(center[0] + dz / length * extension / 2, center[1], center[2] - dx / length * extension / 2,
-              Math.min(3.5, length / bays * 0.86), 0.19, extension, -Math.atan2(dz, dx));
+            const position = (bay + 0.5) / bays;
+            const width = Math.min(3.5, length / bays * 0.86);
+            const extension = balcony ? 0.86 : awning ? 1.0 : 0.22;
+            addFixture(position, (floor + (awning ? 0.79 : 0.18)) / floors, width, 0.19, extension, extension / 2);
             if (balcony) {
-              fixtures.push(center[0] + dz / length * 0.94, center[1] + 0.65, center[2] - dx / length * 0.94,
-                Math.min(3.5, length / bays * 0.86), 0.14, 0.1, -Math.atan2(dz, dx));
+              addFixture(position, (floor + 0.36) / floors, width, 0.30, 0.11, extension - 0.05);
             }
           }
         }

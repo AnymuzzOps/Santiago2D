@@ -52,6 +52,7 @@ test('details batch geometry and DEM anchors fill the downhill foundation', () =
   const close = buildChunk([grounded], 3);
   assert.deepEqual(close.ids, [340]);
   assert.ok(material.positions.length > simple.positions.length);
+  assert.equal(material.fixtures.length, 0);
   assert.ok(close.fixtures.length > 0);
   assert.ok(close.positions.every(Number.isFinite));
   const elevations = Array.from(close.positions).filter((_, i) => i % 3 === 1);

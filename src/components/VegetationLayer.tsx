@@ -13,7 +13,7 @@ const habitat = [
   { sourceLayer: 'landcover', filter: ['any',
     ['==', ['get', 'class'], 'wood'], ['in', ['get', 'subclass'], ['literal', ['forest', 'scrub']]],
   ] },
-  { sourceLayer: 'landuse', filter: ['==', ['get', 'class'], 'forest'] },
+  { sourceLayer: 'landuse', filter: ['in', ['get', 'class'], ['literal', ['forest', 'garden']]] },
 ] satisfies NonNullable<Parameters<MapLibreMap['querySourceFeatures']>[1]>[];
 const obstacles = ['water-soft-blue', 'buildings-simplified', 'roads-minor-outline', 'avenues-main-outline', 'bridge-casing', 'river-line', 'pedestrian-paths'];
 const layers: LayerSpecification[] = [
@@ -73,7 +73,7 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
         if (map.getSource(premiumSource)) footprints.push(...map.querySourceFeatures(premiumSource));
 
         function plant(point: [number, number], origin: TreeOrigin) {
-          if (!map || collection.features.length >= budget * 3 || !bounds.contains(point)) return;
+          if (!map || points.size >= budget || !bounds.contains(point)) return;
           const screen = map.project(point);
           if (screen.x < 0 || screen.y < 0 || screen.x > canvas.clientWidth || screen.y > canvas.clientHeight) return;
           if (origin === 'procedural' && !habitats.some(({ geometry }) => containsGroundPoint(geometry, point))) return;

@@ -1,0 +1,151 @@
+{
+  "chromium": "156.0.8078.79",
+  "renderer": "SwiftShader",
+  "geojsonSha256": "c8f018724f43a82eb6349cb9287f2612402fac1b461b0cda2a9d75513211aa4c",
+  "results": [
+    {
+      "device": "escritorio",
+      "revision": "antes",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "filename": "escritorio-antes.jpg",
+      "readyMs": 9331,
+      "pose": [
+        -70.6048,
+        -33.4191,
+        16.65,
+        55.00000000000001,
+        -20
+      ],
+      "vector": "pendiente",
+      "dem": "error",
+      "buildings": 185,
+      "metrics": {
+        "lod": 2,
+        "buildings": 195,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 12,
+        "triangles": 74595,
+        "activeBytes": 10370828,
+        "generationMs": 261.3000000016764,
+        "firstChunkMs": 3419.7000000001863
+      },
+      "navigation": {
+        "frames": 11,
+        "medianMs": 216.60000000000036,
+        "p95Ms": 283.39999999999964
+      }
+    },
+    {
+      "device": "escritorio",
+      "revision": "despues",
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "filename": "escritorio-despues.jpg",
+      "readyMs": 9976,
+      "pose": [
+        -70.6048,
+        -33.4191,
+        16.65,
+        55.00000000000001,
+        -20
+      ],
+      "vector": "pendiente",
+      "dem": "error",
+      "buildings": 185,
+      "metrics": {
+        "lod": 2,
+        "buildings": 195,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 12,
+        "triangles": 76447,
+        "activeBytes": 10615292,
+        "generationMs": 243.29999999981374,
+        "firstChunkMs": 3729.2000000001863
+      },
+      "navigation": {
+        "frames": 12,
+        "medianMs": 166.70000000000073,
+        "p95Ms": 300.10000000000036
+      }
+    },
+    {
+      "device": "movil",
+      "revision": "antes",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "filename": "movil-antes.jpg",
+      "readyMs": 6324,
+      "pose": [
+        -70.6048,
+        -33.4191,
+        16.65,
+        55.00000000000001,
+        -20
+      ],
+      "vector": "pendiente",
+      "dem": "error",
+      "buildings": 98,
+      "metrics": {
+        "lod": 2,
+        "buildings": 125,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 11,
+        "triangles": 70965,
+        "activeBytes": 9929552,
+        "generationMs": 272.09999999869615,
+        "firstChunkMs": 2070.699999999255
+      },
+      "navigation": {
+        "frames": 33,
+        "medianMs": 16.699999999999818,
+        "p95Ms": 149.89999999999964
+      }
+    },
+    {
+      "device": "movil",
+      "revision": "despues",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "filename": "movil-despues.jpg",
+      "readyMs": 6068,
+      "pose": [
+        -70.6048,
+        -33.4191,
+        16.65,
+        55.00000000000001,
+        -20
+      ],
+      "vector": "pendiente",
+      "dem": "error",
+      "buildings": 98,
+      "metrics": {
+        "lod": 2,
+        "buildings": 125,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 11,
+        "triangles": 72229,
+        "activeBytes": 10097192,
+        "generationMs": 308.7999999988824,
+        "firstChunkMs": 1978.5
+      },
+      "navigation": {
+        "frames": 30,
+        "medianMs": 16.699999999999818,
+        "p95Ms": 250
+      }
+    }
+  ]
+}

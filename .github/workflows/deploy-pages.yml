@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VITE_TILE_URL: ${{ vars.SANTIAGO_TILE_URL || 'https://tiles.stadiamaps.com/data/openmaptiles.json' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,16 +38,26 @@ jobs:
       - name: Test coordinates and tile loading
         run: npm test
 
+      - name: Require a public tile URL
+        run: |
+          node --input-type=module <<'JS'
+          const url = URL.parse(process.env.VITE_TILE_URL);
+          const host = url?.hostname.replace(/\.$/, '');
+          const stadia = host === 'stadiamaps.com' || host?.endsWith('.stadiamaps.com');
+          if (!url || url.protocol !== 'https:' || url.username || url.password || (stadia && url.search)) {
+            console.error('SANTIAGO_TILE_URL debe ser una URL HTTPS pública. Stadia en Pages usa autenticación por dominio y una URL sin query.');
+            process.exitCode = 1;
+          }
+          JS
+
       - name: Build Vite app
         run: npm run build
         env:
-          VITE_TILE_URL: ${{ vars.SANTIAGO_TILE_URL || (secrets.STADIA_API_KEY && format('https://tiles.stadiamaps.com/data/openmaptiles.json?api_key={0}', secrets.STADIA_API_KEY)) || 'https://tiles.stadiamaps.com/data/openmaptiles.json' }}
           VITE_TILE_ATTRIBUTION: >-
             ${{ vars.SANTIAGO_TILE_ATTRIBUTION || '© <a href="https://stadiamaps.com/">Stadia Maps</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' }}
-          VITE_DEM_PROVIDER: ${{ vars.SANTIAGO_DEM_PROVIDER }}
+          VITE_DEM_PROVIDER: ${{ vars.SANTIAGO_DEM_PROVIDER || 'mapzen' }}
           VITE_DEM_EXAGGERATION: ${{ vars.SANTIAGO_DEM_EXAGGERATION }}
           VITE_URBAN_ATTRIBUTES_URL: ${{ vars.SANTIAGO_URBAN_ATTRIBUTES_URL }}
-          VITE_PREMIUM_BUILDINGS_URL: ${{ vars.SANTIAGO_PREMIUM_BUILDINGS_URL }}
           VITE_PREMIUM_LANDMARKS_URL: ${{ vars.SANTIAGO_PREMIUM_LANDMARKS_URL }}
           VITE_PREMIUM_ORTHO_URL: ${{ vars.SANTIAGO_PREMIUM_ORTHO_URL }}
           VITE_TREE_GEOJSON_URL: ${{ vars.SANTIAGO_TREE_GEOJSON_URL }}
@@ -55,6 +67,9 @@ jobs:
           VITE_DEM_ENCODING: ${{ vars.SANTIAGO_DEM_ENCODING || 'terrarium' }}
           VITE_DEM_TILE_SIZE: ${{ vars.SANTIAGO_DEM_TILE_SIZE || '256' }}
           VITE_DEM_MAX_ZOOM: ${{ vars.SANTIAGO_DEM_MAX_ZOOM || '12' }}
+
+      - name: Verify the bundled production district and browser evidence
+        run: node --experimental-strip-types scripts/check-premium-release.mjs dist/premium/r1 --require-browser
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

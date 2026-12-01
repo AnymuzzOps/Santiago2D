@@ -41,10 +41,17 @@ test('bundled publication binds browser evidence, inventory, GeoJSON and source 
   const { file, geojson, sha256 } = releaseFixture(dir);
   assert.equal(checkPremiumRelease(dir).sha256, sha256);
   assert.throws(() => checkPremiumRelease(dir, true), /validation.json/);
-  const passed = { buildings: 1, cartography: true, dem: true, fallback: true, exclusive: true };
-  file('validation.json', { schemaVersion: 1, geojsonSha256: sha256, devices: { desktop: passed, mobile: { ...passed, dem: false } } });
+  const passed = { buildings: 1, cartography: true, dem: true, fallback: true, exclusive: true,
+    functionalOk: true, visual: { ok: true, captures: { detallada: { ok: true }, cartografica: { ok: true } } } };
+  const evidence = { schemaVersion: 1, geojsonSha256: sha256, functionalOk: true, visualOk: true,
+    devices: { desktop: passed, mobile: passed } };
+  file('validation.json', { ...evidence, visualOk: false });
+  assert.throws(() => checkPremiumRelease(dir, true), /funcional y visual/);
+  file('validation.json', { ...evidence, devices: { ...evidence.devices, mobile: { ...passed, dem: false } } });
   assert.throws(() => checkPremiumRelease(dir, true), /mobile/);
-  file('validation.json', { schemaVersion: 1, geojsonSha256: sha256, devices: { desktop: passed, mobile: passed } });
+  file('validation.json', { ...evidence, devices: { ...evidence.devices, desktop: { ...passed, visual: { ok: true } } } });
+  assert.throws(() => checkPremiumRelease(dir, true), /desktop/);
+  file('validation.json', evidence);
   assert.equal(checkPremiumRelease(dir, true).buildings, 1);
   geojson.features[0].properties.osm_ref = 'way/8';
   file('buildings.geojson', geojson);

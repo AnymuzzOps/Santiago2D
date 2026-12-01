@@ -67,3 +67,23 @@ Para un escenario de **800 km²**, el recorte de referencia cubre aproximadament
 ## Recomendación
 
 Adoptar **B como motor interactivo**, manteniendo MapLibre para navegación base y compatibilidad, y **A como vista curada y referencia visual horneada**. La prioridad de B es eliminar la dependencia del GeoJSON completo por cámara, cuantizar y deduplicar materiales, separar transporte, terreno y arquitectura, y sustituir puntos singulares por GLB verificables. El orden de adopción es un manifiesto por sector, compresión geométrica y de texturas, un LOD de horizonte y pruebas de GPU física por clase de dispositivo. Para decidir si OSM2World pasa a ser generador principal, comparar su salida offline con el GLB existente sobre el mismo recorte y medir cobertura de puentes, partes de edificios, cubiertas y tamaño. Para A, mantener versión de escena, orientación, carta de alturas y borde de cada sector. Ambas salidas pueden crecer por zonas sin sustituir la web vigente. Las mejoras dependerán de modelos y fotografías autorizados, de cartografía más completa y de una dirección artística propia.
+
+## Evidencia local de referencia
+
+Cada imagen presenta el motor actual, A y B de izquierda a derecha. Las teselas y los sectores representan 325 huellas del mismo recorte. Las capturas locales dejan visibles los avisos de proveedor y usan un plano de referencia sin DEM en A y B. Sirven para comprobar funcionamiento y encuadre, pero la panorámica del motor actual queda sin pavimentos ni edificios al faltar Stadia y caer en el fallback. La arquitectura OSM se aprecia en sus otras dos vistas.
+
+| Perfil | Panorámica | Intermedia | Cercana |
+| --- | --- | --- | --- |
+| Escritorio | [Comparativa](evidencia-auditoria/escritorio-panoramica.jpg) | [Comparativa](evidencia-auditoria/escritorio-intermedia.jpg) | [Comparativa](evidencia-auditoria/escritorio-cercana.jpg) |
+| Móvil emulado | [Comparativa](evidencia-auditoria/movil-panoramica.jpg) | [Comparativa](evidencia-auditoria/movil-intermedia.jpg) | [Comparativa](evidencia-auditoria/movil-cercana.jpg) |
+
+| Métrica local | Actual | A | B |
+| --- | --- | --- | --- |
+| Primer detalle observado, escritorio | 6,64–6,82 s en OSM | 0,71–0,86 s | 0,81–1,00 s |
+| Primer detalle observado, móvil emulado | 3,59–4,32 s en OSM | 0,69–0,81 s | 0,71–0,72 s |
+| p95 del intervalo RAF, escritorio | 16,7–233,4 ms | 16,7–16,8 ms | 133,3–300,0 ms |
+| p95 del intervalo RAF, móvil emulado | 16,7–150,0 ms | 16,7–16,8 ms | 16,7–33,3 ms |
+| Memoria de assets propia registrada | Estimación de geometría en JSON | 1,25–5,25 MiB en bitmaps | 2,53–11,98 MiB de GLB residente |
+| Transferencia de assets propia registrada | Véase transferencia observable en JSON | 28–132 KiB | 1,66–2,51 MiB |
+
+El primer evento del motor actual corresponde a edificios detallados. Para A y B se toma el primer frame con contenido, no el fin del refinamiento. El intervalo RAF incluye el compositor y la emulación. La estabilidad de A y el coste del GLB grande en B justifican prototipar la cuantización antes de extender B sin cambios. Las cifras no son objetivos alcanzados en móvil físico. [Informe completo](evidencia-auditoria/mediciones-locales.json)

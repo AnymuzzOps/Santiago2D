@@ -1,0 +1,388 @@
+{
+  "renderer": "Chromium SwiftShader",
+  "version": "156.0.8078.79",
+  "results": [
+    {
+      "device": "escritorio",
+      "view": "panoramica",
+      "mode": "actual",
+      "firstDrawMs": null,
+      "renderer": null,
+      "vector": "pendiente",
+      "dem": "error",
+      "actual": null,
+      "observableTransferBytes": 2742524,
+      "gesture": {
+        "samples": 8,
+        "medianMs": 166.7,
+        "p95Ms": 233.4
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "panoramica",
+      "mode": "A",
+      "firstDrawMs": 855,
+      "renderer": {
+        "residentBytes": 5505024,
+        "transferredBytes": 134514,
+        "draws": 21,
+        "elapsedMs": 427.40000000037253,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 547303,
+      "gesture": {
+        "samples": 71,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "panoramica",
+      "mode": "B",
+      "firstDrawMs": 865,
+      "renderer": {
+        "residentBytes": 11519240,
+        "transferredBytes": 2626799,
+        "draws": 27,
+        "triangles": 69833,
+        "elapsedMs": 1416.4000000003725,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 3203980,
+      "gesture": {
+        "samples": 24,
+        "medianMs": 16.7,
+        "p95Ms": 133.3
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "intermedia",
+      "mode": "actual",
+      "firstDrawMs": 6636,
+      "renderer": null,
+      "vector": "pendiente",
+      "dem": "error",
+      "actual": {
+        "lod": 2,
+        "buildings": 220,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 12,
+        "triangles": 82263,
+        "activeBytes": 11383004,
+        "generationMs": 296.80000000447035,
+        "firstChunkMs": 2920.300000000745
+      },
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 72,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "intermedia",
+      "mode": "A",
+      "firstDrawMs": 806,
+      "renderer": {
+        "residentBytes": 5505024,
+        "transferredBytes": 134514,
+        "draws": 21,
+        "elapsedMs": 498.2999999988824,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 547303,
+      "gesture": {
+        "samples": 72,
+        "medianMs": 16.7,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "intermedia",
+      "mode": "B",
+      "firstDrawMs": 1000,
+      "renderer": {
+        "residentBytes": 12557172,
+        "transferredBytes": 2402851,
+        "draws": 18,
+        "triangles": 85377,
+        "elapsedMs": 1494.2000000011176,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 2978532,
+      "gesture": {
+        "samples": 21,
+        "medianMs": 16.7,
+        "p95Ms": 166.6
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "cercana",
+      "mode": "actual",
+      "firstDrawMs": 6820,
+      "renderer": null,
+      "vector": "pendiente",
+      "dem": "error",
+      "actual": {
+        "lod": 2,
+        "buildings": 171,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 12,
+        "triangles": 57619,
+        "activeBytes": 8129996,
+        "generationMs": 338.80000000074506,
+        "firstChunkMs": 2741.699999999255
+      },
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "cercana",
+      "mode": "A",
+      "firstDrawMs": 709,
+      "renderer": {
+        "residentBytes": 2359296,
+        "transferredBytes": 80764,
+        "draws": 9,
+        "elapsedMs": 195.2999999988824,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 489953,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "cercana",
+      "mode": "B",
+      "firstDrawMs": 805,
+      "renderer": {
+        "residentBytes": 12540412,
+        "transferredBytes": 2343456,
+        "draws": 15,
+        "triangles": 86314,
+        "elapsedMs": 1586.300000000745,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 2993061,
+      "gesture": {
+        "samples": 13,
+        "medianMs": 16.7,
+        "p95Ms": 300
+      }
+    },
+    {
+      "device": "movil",
+      "view": "panoramica",
+      "mode": "actual",
+      "firstDrawMs": null,
+      "renderer": null,
+      "vector": "pendiente",
+      "dem": "error",
+      "actual": null,
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 32,
+        "medianMs": 16.7,
+        "p95Ms": 150
+      }
+    },
+    {
+      "device": "movil",
+      "view": "panoramica",
+      "mode": "A",
+      "firstDrawMs": 744,
+      "renderer": {
+        "residentBytes": 1310720,
+        "transferredBytes": 28606,
+        "draws": 5,
+        "elapsedMs": 44.19999999925494,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 436595,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "movil",
+      "view": "panoramica",
+      "mode": "B",
+      "firstDrawMs": 710,
+      "renderer": {
+        "residentBytes": 2647912,
+        "transferredBytes": 1903960,
+        "draws": 27,
+        "triangles": 6367,
+        "elapsedMs": 585.3000000007451,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 2479941,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "device": "movil",
+      "view": "intermedia",
+      "mode": "actual",
+      "firstDrawMs": 4315,
+      "renderer": null,
+      "vector": "pendiente",
+      "dem": "error",
+      "actual": {
+        "lod": 2,
+        "buildings": 159,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 12,
+        "triangles": 43865,
+        "activeBytes": 6314468,
+        "generationMs": 293.59999999962747,
+        "firstChunkMs": 1912.800000000745
+      },
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 72,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "movil",
+      "view": "intermedia",
+      "mode": "A",
+      "firstDrawMs": 685,
+      "renderer": {
+        "residentBytes": 5505024,
+        "transferredBytes": 134514,
+        "draws": 21,
+        "elapsedMs": 144.30000000074506,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 547303,
+      "gesture": {
+        "samples": 72,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "movil",
+      "view": "intermedia",
+      "mode": "B",
+      "firstDrawMs": 717,
+      "renderer": {
+        "residentBytes": 3320244,
+        "transferredBytes": 1744145,
+        "draws": 23,
+        "triangles": 12660,
+        "elapsedMs": 555.9000000003725,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 2319226,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "movil",
+      "view": "cercana",
+      "mode": "actual",
+      "firstDrawMs": 3587,
+      "renderer": null,
+      "vector": "pendiente",
+      "dem": "error",
+      "actual": {
+        "lod": 2,
+        "buildings": 90,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 10,
+        "triangles": 24865,
+        "activeBytes": 3854252,
+        "generationMs": 121.8000000026077,
+        "firstChunkMs": 1713.7000000011176
+      },
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "device": "movil",
+      "view": "cercana",
+      "mode": "A",
+      "firstDrawMs": 811,
+      "renderer": {
+        "residentBytes": 2359296,
+        "transferredBytes": 80764,
+        "draws": 9,
+        "elapsedMs": 131.2999999988824,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 489953,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "device": "movil",
+      "view": "cercana",
+      "mode": "B",
+      "firstDrawMs": 705,
+      "renderer": {
+        "residentBytes": 12480748,
+        "transferredBytes": 2307679,
+        "draws": 17,
+        "triangles": 82414,
+        "elapsedMs": 769.4000000003725,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 2883060,
+      "gesture": {
+        "samples": 66,
+        "medianMs": 16.7,
+        "p95Ms": 33.3
+      }
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { labUrl, type Chunk, type Lab, type Metrics, type Navigation } from './contracts';
 
 const maxBytes = 12 * 1024 ** 2;
-const maxChunks = 22;
+const maxChunks = 30;
 
 function release(group: Group) {
   const resources = new Set<{ dispose(): void }>();
@@ -121,10 +121,20 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
       .finally(() => { pending.delete(key); redraw(); });
   }
 
+  const sectors = new Map<string, { bounds: Box3; low: Chunk[]; high: Chunk[] }>();
+  for (const [tier, chunks] of [['low', lab.low], ['high', lab.high]] as const) {
+    for (const chunk of chunks) {
+      const sector = sectors.get(chunk.cell) ?? { bounds: new Box3(), low: [], high: [] };
+      sector.bounds.expandByPoint(new Vector3(...chunk.bounds[0]));
+      sector.bounds.expandByPoint(new Vector3(...chunk.bounds[1]));
+      sector[tier].push(chunk);
+      sectors.set(chunk.cell, sector);
+    }
+  }
+  const fine = new Set<string>();
   const projection = new Matrix4();
   const frustum = new Frustum();
-  const min = new Vector3(), max = new Vector3();
-  const box = new Box3(min, max);
+  const dimensions = new Vector3();
   function draw() {
     frame = 0;
     const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -142,34 +152,36 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     camera.updateMatrixWorld();
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projection);
-    const high = nav.zoom >= 1.55;
-    const choices = (high ? lab.high : lab.low).map((chunk) => {
-      min.fromArray(chunk.bounds[0]);
-      max.fromArray(chunk.bounds[1]);
-      return { chunk, visible: frustum.intersectsBox(box), distance: box.distanceToPoint(target) };
-    }).filter((item) => item.visible).sort((a, b) => a.distance - b.distance).slice(0, maxChunks);
+    const choices = Array.from(sectors.entries())
+      .filter(([, sector]) => frustum.intersectsBox(sector.bounds))
+      .sort(([, a], [, b]) => a.bounds.distanceToPoint(target) - b.bounds.distanceToPoint(target));
     const wanted = new Set<string>();
     visible.clear();
-    const readyByCell = new Map<string, boolean>();
-    if (high) for (const { chunk } of choices) {
-      readyByCell.set(chunk.cell, (readyByCell.get(chunk.cell) ?? true) && decoded.has('lod2/' + chunk.name));
-    }
     let bytes = 0;
-    for (const { chunk } of choices) {
-      const key = `lod${high ? 2 : 1}/${chunk.name}`;
-      const simple = lab.low.filter(({ cell }) => cell === chunk.cell);
-      if (bytes + chunk.decodedBytes > maxBytes) continue;
-      bytes += chunk.decodedBytes;
-      wanted.add(key);
-      if (decoded.has(key) && (!high || readyByCell.get(chunk.cell))) visible.add(key);
-      load(key, chunk);
-      if (high && !readyByCell.get(chunk.cell)) {
-        for (const fallback of simple) {
-          const lower = 'lod1/' + fallback.name;
-          wanted.add(lower);
-          if (decoded.has(lower)) visible.add(lower);
-          load(lower, fallback);
-        }
+    let count = 0;
+    for (const [cell, sector] of choices) {
+      // Screen-space envelope; hysteresis keeps existing assets while panning.
+      sector.bounds.getSize(dimensions);
+      const pixels = Math.max(dimensions.x, dimensions.z) * short / span;
+      const high = pixels >= (fine.has(cell) ? 145 : 172) && sector.high.length > 0;
+      if (high) fine.add(cell);
+      else fine.delete(cell);
+      const targetChunks = high ? sector.high : sector.low;
+      const required = targetChunks.reduce((sum, chunk) => sum + chunk.decodedBytes, 0);
+      if (bytes + required > maxBytes || count + targetChunks.length > maxChunks) continue;
+      bytes += required;
+      count += targetChunks.length;
+      const useHigh = high && sector.high.every(({ name }) => decoded.has('lod2/' + name));
+      for (const chunk of targetChunks) {
+        const key = `lod${high ? 2 : 1}/${chunk.name}`;
+        wanted.add(key);
+        load(key, chunk);
+      }
+      for (const chunk of useHigh ? sector.high : sector.low) {
+        const key = `lod${useHigh ? 2 : 1}/${chunk.name}`;
+        wanted.add(key);
+        if (decoded.has(key)) visible.add(key);
+        else load(key, chunk);
       }
     }
     for (const [key, controller] of pending) if (!wanted.has(key)) controller.abort();

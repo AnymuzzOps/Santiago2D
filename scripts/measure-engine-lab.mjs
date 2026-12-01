@@ -42,6 +42,7 @@ try {
         }, true);
         window.addEventListener('santiago-urban-metrics', ({ detail }) => {
           window.currentUrban = detail;
+          if (!window.firstDraw && detail.buildings > 0) window.firstDraw = performance.now();
         }, true);
       });
       await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 25_000 });
@@ -50,6 +51,8 @@ try {
           const data = document.querySelector('.premium-diagnostics')?.dataset;
           return strict ? data?.vector === 'activa' && data.dem === 'activo' : data && document.querySelector('.maplibregl-canvas');
         }, Boolean(key), { timeout: 35_000, polling: 200 });
+        if (name !== 'panoramica') await page.waitForFunction(() => window.currentUrban?.buildings > 0,
+          undefined, { timeout: 30_000, polling: 200 });
       } else {
         await page.waitForFunction((engine) => window.sample?.draws >= (engine === 'A' ? 2 : 5),
           mode, { timeout: 30_000, polling: 200 });

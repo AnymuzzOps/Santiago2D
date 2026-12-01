@@ -49,7 +49,15 @@ def add_environment(data, asset_path):
     material_path = Path(__file__).resolve().parents[1] / "public/experimentos/materiales/asphalt-base.jpg"
     image = asphalt.node_tree.nodes.new("ShaderNodeTexImage")
     image.image = bpy.data.images.load(str(material_path))
-    asphalt.node_tree.links.new(image.outputs["Color"], asphalt.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    shader = asphalt.node_tree.nodes.get("Principled BSDF")
+    asphalt.node_tree.links.new(image.outputs["Color"], shader.inputs["Base Color"])
+    response = asphalt.node_tree.nodes.new("ShaderNodeTexImage")
+    response.image = bpy.data.images.load(str(material_path.with_name("asphalt-orm.jpg")))
+    response.image.colorspace_settings.name = "Non-Color"
+    channels = asphalt.node_tree.nodes.new("ShaderNodeSeparateColor")
+    asphalt.node_tree.links.new(response.outputs["Color"], channels.inputs["Color"])
+    asphalt.node_tree.links.new(channels.outputs["Green"], shader.inputs["Roughness"])
+    asphalt.node_tree.links.new(channels.outputs["Blue"], shader.inputs["Metallic"])
     vertices = [(x0 + i * (x1 - x0) / (n - 1), -(z0 + j * (z1 - z0) / (n - 1)), heights[j * n + i])
                 for j in range(n) for i in range(n)]
     faces = [(a, a + n, a + n + 1, a + 1) for j in range(n - 1) for i in range(n - 1)
@@ -105,7 +113,7 @@ def add_environment(data, asset_path):
         obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(asset_path), use_selection=True, export_format="GLB")
     crown = material("Copas", (0.16, 0.27, 0.085))
-    tree_points = [(x, z) for x, z in data["trees"] if x0 <= x <= x1 and z0 <= z <= z1]
+    tree_points = [(x, z) for x, z in data["trees"] if x0 <= x <= x1 and z0 <= z <= z1][:500]
     if tree_points:
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
         template = bpy.context.object

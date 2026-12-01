@@ -14,6 +14,10 @@ Playwright usa el Chromium completo fijado por su versión, en modo headless. Ca
 
 El informe `captures/browser.json` registra el renderer real, la versión de Chromium, CPUs lógicas, memoria, workers observados, eventos de contexto WebGL, dimensiones del canvas y duración de cada fase. El resumen de Actions muestra el resultado funcional y visual por perfil. La auditoría de Stadia sigue siendo obligatoria. Solo se conserva `validation.json` cuando aprueban las comprobaciones funcionales y las capturas requeridas y supera la auditoría independiente.
 
+## Comprobación local
+
+Pasaron las 34 pruebas, el build con el GeoJSON real y actionlint. El Chromium 156 del entorno, con SwiftShader confirmado por CDP, generó seis JPEG en el primer intento, entre 29 y 64 ms por captura. El proxy local impidió acceder a Stadia y Mapzen y descargar el Chromium fijado para CI. La prueba local aprobó las comprobaciones de OSM y detalle, devolvió un fallo funcional y no generó `validation.json`. Queda por medir la captura con el Chromium fijado en GitHub Actions y los servicios activos.
+
 ## Repetir después de fusionar
 
 Abre **Actions → Prepare Premium District → Run workflow**, selecciona `main`, usa `mode=validate` y deja `refresh_extract=false`. Los tres valores de recuperación fijan la ejecución, el ZIP y el GeoJSON exactos.

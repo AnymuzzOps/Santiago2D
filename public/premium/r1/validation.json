@@ -1,0 +1,949 @@
+{
+  "schemaVersion": 1,
+  "geojsonSha256": "c8f018724f43a82eb6349cb9287f2612402fac1b461b0cda2a9d75513211aa4c",
+  "renderer": "Chromium SwiftShader",
+  "devices": {
+    "desktop": {
+      "checks": {
+        "GeoJSON y hash": {
+          "ok": true,
+          "ms": 3860,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "0",
+              "exclusive": "false",
+              "dem": "cargando",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM cargando\nHuellas OSM cargadas\n0\nDetalle en pantalla\n0\nDescartados por geometría\n—\nCobertura\n—\nDEM\ncargando\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61527001848096,
+                "south": -33.4224270065425,
+                "east": -70.60055503499699,
+                "north": -33.409726627171594
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": null
+          }
+        },
+        "cartografía Stadia": {
+          "ok": true,
+          "ms": 24,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "0",
+              "exclusive": "false",
+              "dem": "cargando",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM cargando\nHuellas OSM cargadas\n0\nDetalle en pantalla\n0\nDescartados por geometría\n—\nCobertura\n—\nDEM\ncargando\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61527001848096,
+                "south": -33.4224270065425,
+                "east": -70.60055503499699,
+                "north": -33.409726627171594
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": null
+          }
+        },
+        "DEM": {
+          "ok": true,
+          "ms": 1301,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "88",
+              "footprints": "5461",
+              "exclusive": "false",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n88\nDescartados por geometría\n—\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61527001848096,
+                "south": -33.4224270065425,
+                "east": -70.60055503499699,
+                "north": -33.409726627171594
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": null
+          }
+        },
+        "OSM y cobertura": {
+          "ok": true,
+          "ms": 3886,
+          "state": {
+            "panel": {
+              "source": "osm",
+              "buildings": "45",
+              "footprints": "5461",
+              "exclusive": "true",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nOpenStreetMap · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n45\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61527001848096,
+                "south": -33.4224270065425,
+                "east": -70.60055503499699,
+                "north": -33.409726627171594
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 220,
+              "footprintSource": "vector",
+              "landmarkModels": [],
+              "drawCalls": 12,
+              "triangles": 94851,
+              "activeBytes": 13044620,
+              "generationMs": 171.39999999999418,
+              "firstChunkMs": 2286.1999999999825
+            }
+          }
+        },
+        "detalle y exclusividad": {
+          "ok": true,
+          "ms": 11432,
+          "state": {
+            "panel": {
+              "source": "osm",
+              "buildings": "185",
+              "footprints": "5461",
+              "exclusive": "true",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nOpenStreetMap · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n185\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61527001848384,
+                "south": -33.42242700654329,
+                "east": -70.6005550349999,
+                "north": -33.40972662717484
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 194,
+              "footprintSource": "osm",
+              "landmarkModels": [],
+              "drawCalls": 12,
+              "triangles": 74389,
+              "activeBytes": 10343636,
+              "generationMs": 179.4999999999418,
+              "firstChunkMs": 2286.1999999999825
+            }
+          }
+        },
+        "cartográfica": {
+          "ok": true,
+          "ms": 39,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "5461",
+              "exclusive": "false",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n0\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n0\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61527001848384,
+                "south": -33.42242700654329,
+                "east": -70.6005550349999,
+                "north": -33.40972662717484
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 194,
+              "footprintSource": "osm",
+              "landmarkModels": [],
+              "drawCalls": 12,
+              "triangles": 74389,
+              "activeBytes": 10343636,
+              "generationMs": 179.4999999999418,
+              "firstChunkMs": 2286.1999999999825
+            }
+          }
+        },
+        "respaldo fuera del piloto": {
+          "ok": true,
+          "ms": 4605,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "5461",
+              "exclusive": "false",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n0\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.93980861622018,
+                "south": -33.67659796678617,
+                "east": -69.96716506970098,
+                "north": -32.90454442261576
+              },
+              "center": [
+                -70.685,
+                -33.47499999999999
+              ],
+              "zoom": 10.7,
+              "pitch": 55.00000000000001,
+              "bearing": 64
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 220,
+              "footprintSource": "vector",
+              "landmarkModels": [],
+              "drawCalls": 12,
+              "triangles": 94851,
+              "activeBytes": 13044620,
+              "generationMs": 295.69999999995343,
+              "firstChunkMs": 258.80000000001746
+            }
+          }
+        }
+      },
+      "http": [
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles.json",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/5/9/19.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2489/4903.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/4978/9807.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/4978/9806.png",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/premium-preview/buildings.geojson",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2488/4902.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2488/4903.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/1244/2451.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2489/4902.png",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/4977/9807.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/4977/9806.png",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/13/2488/4902.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4977/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4977/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/13/2489/4902.pbf",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/premium-preview/buildings.geojson",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "status": 200
+        }
+      ],
+      "failedRequests": [],
+      "console": [
+        {
+          "type": "warning",
+          "name": "Error",
+          "message": "layers[buildings-simplified].filter[1]: Expected first argument to be of type boolean, string, number or null, but found object instead. Falling back to false."
+        }
+      ],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/maplibre-gl-worker-B9FtPRkf.mjs",
+          "closed": true
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "closed": true
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "closed": true
+        }
+      ],
+      "visual": {
+        "captures": {
+          "detallada": {
+            "attempts": [
+              {
+                "method": "CDP",
+                "ok": true,
+                "ms": 4635
+              }
+            ],
+            "render": {
+              "frameIntervalMs": 17,
+              "width": 1200,
+              "height": 800,
+              "hidden": false,
+              "contextEvents": [],
+              "waitMs": 4394
+            },
+            "ok": true,
+            "file": "desktop-detallada.jpg"
+          },
+          "cartografica": {
+            "attempts": [
+              {
+                "method": "CDP",
+                "ok": true,
+                "ms": 291
+              }
+            ],
+            "render": {
+              "frameIntervalMs": 17,
+              "width": 1200,
+              "height": 800,
+              "hidden": false,
+              "contextEvents": [],
+              "waitMs": 3580
+            },
+            "ok": true,
+            "file": "desktop-cartografica.jpg"
+          }
+        },
+        "ok": true
+      },
+      "dem": true,
+      "buildings": 185,
+      "exclusive": true,
+      "loadMs": 15303,
+      "metrics": {
+        "lod": 2,
+        "buildings": 194,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 12,
+        "triangles": 74389,
+        "activeBytes": 10343636,
+        "generationMs": 179.4999999999418,
+        "firstChunkMs": 2286.1999999999825
+      },
+      "cartography": true,
+      "fallback": true,
+      "functionalOk": true
+    },
+    "mobile": {
+      "checks": {
+        "GeoJSON y hash": {
+          "ok": true,
+          "ms": 2380,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "0",
+              "exclusive": "false",
+              "dem": "cargando",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM cargando\nHuellas OSM cargadas\n0\nDetalle en pantalla\n0\nDescartados por geometría\n—\nCobertura\n—\nDEM\ncargando\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61047490052827,
+                "south": -33.422030821255944,
+                "east": -70.60278559043368,
+                "north": -33.410842895370955
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": null
+          }
+        },
+        "cartografía Stadia": {
+          "ok": true,
+          "ms": 27,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "0",
+              "exclusive": "false",
+              "dem": "cargando",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM cargando\nHuellas OSM cargadas\n0\nDetalle en pantalla\n0\nDescartados por geometría\n—\nCobertura\n—\nDEM\ncargando\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61047490052827,
+                "south": -33.422030821255944,
+                "east": -70.60278559043368,
+                "north": -33.410842895370955
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": null
+          }
+        },
+        "DEM": {
+          "ok": true,
+          "ms": 631,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "5461",
+              "exclusive": "false",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n0\nDescartados por geometría\n—\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61047490052827,
+                "south": -33.422030821255944,
+                "east": -70.60278559043368,
+                "north": -33.410842895370955
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": null
+          }
+        },
+        "OSM y cobertura": {
+          "ok": true,
+          "ms": 1807,
+          "state": {
+            "panel": {
+              "source": "osm",
+              "buildings": "18",
+              "footprints": "5461",
+              "exclusive": "true",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nOpenStreetMap · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n18\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61047490052827,
+                "south": -33.422030821255944,
+                "east": -70.60278559043368,
+                "north": -33.410842895370955
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 66,
+              "footprintSource": "vector",
+              "landmarkModels": [],
+              "drawCalls": 4,
+              "triangles": 23883,
+              "activeBytes": 3676844,
+              "generationMs": 65.20000000006985,
+              "firstChunkMs": 1887.7000000000116
+            }
+          }
+        },
+        "detalle y exclusividad": {
+          "ok": true,
+          "ms": 4533,
+          "state": {
+            "panel": {
+              "source": "osm",
+              "buildings": "98",
+              "footprints": "5461",
+              "exclusive": "true",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nOpenStreetMap · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n98\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61047490052827,
+                "south": -33.422030821255944,
+                "east": -70.60278559043368,
+                "north": -33.410842895370955
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 125,
+              "footprintSource": "osm",
+              "landmarkModels": [],
+              "drawCalls": 11,
+              "triangles": 70965,
+              "activeBytes": 9929552,
+              "generationMs": 166.20000000006985,
+              "firstChunkMs": 1887.7000000000116
+            }
+          }
+        },
+        "cartográfica": {
+          "ok": true,
+          "ms": 29,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "5461",
+              "exclusive": "false",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n0\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n0\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.61047490052873,
+                "south": -33.42203082125503,
+                "east": -70.60278559043448,
+                "north": -33.4108428953703
+              },
+              "center": [
+                -70.6048,
+                -33.4191
+              ],
+              "zoom": 16.65,
+              "pitch": 55.00000000000001,
+              "bearing": -20
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 125,
+              "footprintSource": "osm",
+              "landmarkModels": [],
+              "drawCalls": 11,
+              "triangles": 70965,
+              "activeBytes": 9929552,
+              "generationMs": 166.20000000006985,
+              "firstChunkMs": 1887.7000000000116
+            }
+          }
+        },
+        "respaldo fuera del piloto": {
+          "ok": true,
+          "ms": 3281,
+          "state": {
+            "panel": {
+              "source": "vector",
+              "buildings": "0",
+              "footprints": "5461",
+              "exclusive": "false",
+              "dem": "activo",
+              "vector": "activa"
+            },
+            "text": "Diagnóstico premium\nCartografía\ntiles.stadiamaps.com · activa\nEdificios\nProveedor vectorial · OSM disponible\nHuellas OSM cargadas\n5461\nDetalle en pantalla\n0\nDescartados por geometría\n0\nCobertura\n-70.622, -33.432 / -70.587, -33.406\nDEM\nactivo\nLOD\n2\nErrores de carga\nNinguno registrado",
+            "view": {
+              "bounds": {
+                "west": -70.89884029871266,
+                "south": -33.59382019443612,
+                "east": -70.08257909996301,
+                "north": -33.13938895126418
+              },
+              "center": [
+                -70.685,
+                -33.47499999999999
+              ],
+              "zoom": 10.7,
+              "pitch": 55.00000000000001,
+              "bearing": 64
+            },
+            "metrics": {
+              "lod": 2,
+              "buildings": 167,
+              "footprintSource": "vector",
+              "landmarkModels": [],
+              "drawCalls": 11,
+              "triangles": 110796,
+              "activeBytes": 15159392,
+              "generationMs": 318.39999999990687,
+              "firstChunkMs": 264.20000000001164
+            }
+          }
+        }
+      },
+      "http": [
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles.json",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2489/4903.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/5/9/19.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/4978/9806.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/4978/9807.png",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/premium-preview/buildings.geojson",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2488/4902.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/4977/9806.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2488/4903.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/2489/4902.png",
+          "status": 200
+        },
+        {
+          "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/1244/2451.png",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4977/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/13/2489/4902.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/13/2488/4902.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9807.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "https://tiles.stadiamaps.com/data/openmaptiles/14/4978/9806.pbf",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/premium-preview/buildings.geojson",
+          "status": 200
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "status": 200
+        }
+      ],
+      "failedRequests": [],
+      "console": [
+        {
+          "type": "warning",
+          "name": "Error",
+          "message": "layers[buildings-simplified].filter[1]: Expected first argument to be of type boolean, string, number or null, but found object instead. Falling back to false."
+        }
+      ],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/maplibre-gl-worker-B9FtPRkf.mjs",
+          "closed": true
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "closed": true
+        },
+        {
+          "url": "http://127.0.0.1:4173/Santiago2D/assets/geometry.worker-BT7EgHTI.js",
+          "closed": true
+        }
+      ],
+      "visual": {
+        "captures": {
+          "detallada": {
+            "attempts": [
+              {
+                "method": "CDP",
+                "ok": true,
+                "ms": 5552
+              }
+            ],
+            "render": {
+              "frameIntervalMs": 700,
+              "width": 390,
+              "height": 844,
+              "hidden": false,
+              "contextEvents": [],
+              "waitMs": 875
+            },
+            "ok": true,
+            "file": "mobile-detallada.jpg"
+          },
+          "cartografica": {
+            "attempts": [
+              {
+                "method": "CDP",
+                "ok": true,
+                "ms": 123
+              }
+            ],
+            "render": {
+              "frameIntervalMs": 2450,
+              "width": 390,
+              "height": 844,
+              "hidden": false,
+              "contextEvents": [],
+              "waitMs": 2470
+            },
+            "ok": true,
+            "file": "mobile-cartografica.jpg"
+          }
+        },
+        "ok": true
+      },
+      "dem": true,
+      "buildings": 98,
+      "exclusive": true,
+      "loadMs": 6930,
+      "metrics": {
+        "lod": 2,
+        "buildings": 125,
+        "footprintSource": "osm",
+        "landmarkModels": [],
+        "drawCalls": 11,
+        "triangles": 70965,
+        "activeBytes": 9929552,
+        "generationMs": 166.20000000006985,
+        "firstChunkMs": 1887.7000000000116
+      },
+      "cartography": true,
+      "fallback": true,
+      "functionalOk": true
+    }
+  },
+  "browser": {
+    "version": "159.0.8154.6",
+    "channel": "chromium",
+    "logicalCpus": 4,
+    "memoryMiB": 15702,
+    "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+    "gpuFeatures": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "disabled_off",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "disabled_software",
+      "vulkan": "disabled_off",
+      "webgl": "enabled",
+      "webgpu": "unavailable_software",
+      "webgpu_on_vk_via_gl_interop": "disabled_off",
+      "webnn": "disabled_off"
+    }
+  },
+  "functionalOk": true,
+  "visualOk": true
+}

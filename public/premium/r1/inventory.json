@@ -1,0 +1,773 @@
+{
+  "schemaVersion": 1,
+  "sector": {
+    "west": -70.614,
+    "south": -33.427,
+    "east": -70.596,
+    "north": -33.412
+  },
+  "coverage": {
+    "west": -70.622,
+    "south": -33.432,
+    "east": -70.587,
+    "north": -33.406
+  },
+  "provenance": {
+    "source": "OpenStreetMap · Geofabrik Chile",
+    "license": "ODbL-1.0",
+    "snapshot": "2026-11-30",
+    "inputSha256": "c9d6c0ab2689331f20d596b7efc2be6a0c70cad3106e08f6a342fc5e5cdbba86"
+  },
+  "coverageFeatures": 5461,
+  "districtFootprints": 1787,
+  "eligible": 1787,
+  "meshedOfflineLod1": 1787,
+  "meshedPercent": 100,
+  "heightProvenance": {
+    "estimada": 910,
+    "pisos": 849,
+    "registrada": 28
+  },
+  "invalidOrDuplicate": {
+    "invalidId": 0,
+    "invalidGeometry": 0,
+    "duplicate": 0
+  },
+  "assets": [
+    {
+      "name": "buildings.geojson",
+      "bytes": 2016157,
+      "sha256": "c8f018724f43a82eb6349cb9287f2612402fac1b461b0cda2a9d75513211aa4c"
+    }
+  ],
+  "cells": [
+    {
+      "cell": "5/-4",
+      "eligible": 17,
+      "meshed": 17,
+      "vertices": 1083,
+      "millis": 4
+    },
+    {
+      "cell": "4/-2",
+      "eligible": 21,
+      "meshed": 21,
+      "vertices": 942,
+      "millis": 3
+    },
+    {
+      "cell": "1/1",
+      "eligible": 28,
+      "meshed": 28,
+      "vertices": 1272,
+      "millis": 2
+    },
+    {
+      "cell": "-1/0",
+      "eligible": 26,
+      "meshed": 26,
+      "vertices": 1818,
+      "millis": 4
+    },
+    {
+      "cell": "-2/0",
+      "eligible": 21,
+      "meshed": 21,
+      "vertices": 1074,
+      "millis": 3
+    },
+    {
+      "cell": "3/-3",
+      "eligible": 16,
+      "meshed": 16,
+      "vertices": 882,
+      "millis": 2
+    },
+    {
+      "cell": "-1/1",
+      "eligible": 19,
+      "meshed": 19,
+      "vertices": 1263,
+      "millis": 3
+    },
+    {
+      "cell": "1/-3",
+      "eligible": 9,
+      "meshed": 9,
+      "vertices": 555,
+      "millis": 1
+    },
+    {
+      "cell": "1/-4",
+      "eligible": 19,
+      "meshed": 19,
+      "vertices": 1524,
+      "millis": 3
+    },
+    {
+      "cell": "0/-1",
+      "eligible": 22,
+      "meshed": 22,
+      "vertices": 1374,
+      "millis": 2
+    },
+    {
+      "cell": "2/-5",
+      "eligible": 9,
+      "meshed": 9,
+      "vertices": 558,
+      "millis": 1
+    },
+    {
+      "cell": "3/3",
+      "eligible": 14,
+      "meshed": 14,
+      "vertices": 879,
+      "millis": 1
+    },
+    {
+      "cell": "3/2",
+      "eligible": 27,
+      "meshed": 27,
+      "vertices": 1032,
+      "millis": 1
+    },
+    {
+      "cell": "4/1",
+      "eligible": 16,
+      "meshed": 16,
+      "vertices": 1011,
+      "millis": 1
+    },
+    {
+      "cell": "5/1",
+      "eligible": 17,
+      "meshed": 17,
+      "vertices": 564,
+      "millis": 0
+    },
+    {
+      "cell": "4/2",
+      "eligible": 24,
+      "meshed": 24,
+      "vertices": 1206,
+      "millis": 1
+    },
+    {
+      "cell": "5/-3",
+      "eligible": 17,
+      "meshed": 17,
+      "vertices": 753,
+      "millis": 0
+    },
+    {
+      "cell": "4/-3",
+      "eligible": 21,
+      "meshed": 21,
+      "vertices": 936,
+      "millis": 1
+    },
+    {
+      "cell": "4/-4",
+      "eligible": 20,
+      "meshed": 20,
+      "vertices": 816,
+      "millis": 1
+    },
+    {
+      "cell": "3/1",
+      "eligible": 40,
+      "meshed": 40,
+      "vertices": 1389,
+      "millis": 2
+    },
+    {
+      "cell": "2/2",
+      "eligible": 18,
+      "meshed": 18,
+      "vertices": 897,
+      "millis": 1
+    },
+    {
+      "cell": "2/0",
+      "eligible": 19,
+      "meshed": 19,
+      "vertices": 981,
+      "millis": 2
+    },
+    {
+      "cell": "2/3",
+      "eligible": 19,
+      "meshed": 19,
+      "vertices": 996,
+      "millis": 1
+    },
+    {
+      "cell": "5/-2",
+      "eligible": 26,
+      "meshed": 26,
+      "vertices": 1311,
+      "millis": 2
+    },
+    {
+      "cell": "6/-3",
+      "eligible": 3,
+      "meshed": 3,
+      "vertices": 138,
+      "millis": 18
+    },
+    {
+      "cell": "3/-4",
+      "eligible": 17,
+      "meshed": 17,
+      "vertices": 555,
+      "millis": 1
+    },
+    {
+      "cell": "5/-1",
+      "eligible": 20,
+      "meshed": 20,
+      "vertices": 1197,
+      "millis": 1
+    },
+    {
+      "cell": "4/-6",
+      "eligible": 16,
+      "meshed": 16,
+      "vertices": 843,
+      "millis": 1
+    },
+    {
+      "cell": "4/-5",
+      "eligible": 24,
+      "meshed": 24,
+      "vertices": 1326,
+      "millis": 1
+    },
+    {
+      "cell": "3/-6",
+      "eligible": 13,
+      "meshed": 13,
+      "vertices": 465,
+      "millis": 0
+    },
+    {
+      "cell": "3/-5",
+      "eligible": 23,
+      "meshed": 23,
+      "vertices": 1047,
+      "millis": 1
+    },
+    {
+      "cell": "5/3",
+      "eligible": 18,
+      "meshed": 18,
+      "vertices": 1065,
+      "millis": 1
+    },
+    {
+      "cell": "6/3",
+      "eligible": 2,
+      "meshed": 2,
+      "vertices": 78,
+      "millis": 0
+    },
+    {
+      "cell": "4/3",
+      "eligible": 12,
+      "meshed": 12,
+      "vertices": 597,
+      "millis": 1
+    },
+    {
+      "cell": "5/2",
+      "eligible": 21,
+      "meshed": 21,
+      "vertices": 912,
+      "millis": 1
+    },
+    {
+      "cell": "6/2",
+      "eligible": 4,
+      "meshed": 4,
+      "vertices": 126,
+      "millis": 0
+    },
+    {
+      "cell": "0/3",
+      "eligible": 15,
+      "meshed": 15,
+      "vertices": 639,
+      "millis": 0
+    },
+    {
+      "cell": "-3/3",
+      "eligible": 17,
+      "meshed": 17,
+      "vertices": 624,
+      "millis": 0
+    },
+    {
+      "cell": "-4/3",
+      "eligible": 3,
+      "meshed": 3,
+      "vertices": 90,
+      "millis": 0
+    },
+    {
+      "cell": "-1/3",
+      "eligible": 16,
+      "meshed": 16,
+      "vertices": 960,
+      "millis": 0
+    },
+    {
+      "cell": "0/2",
+      "eligible": 22,
+      "meshed": 22,
+      "vertices": 1041,
+      "millis": 0
+    },
+    {
+      "cell": "1/3",
+      "eligible": 22,
+      "meshed": 22,
+      "vertices": 849,
+      "millis": 1
+    },
+    {
+      "cell": "3/-2",
+      "eligible": 13,
+      "meshed": 13,
+      "vertices": 633,
+      "millis": 0
+    },
+    {
+      "cell": "0/0",
+      "eligible": 25,
+      "meshed": 25,
+      "vertices": 1437,
+      "millis": 1
+    },
+    {
+      "cell": "-3/0",
+      "eligible": 27,
+      "meshed": 27,
+      "vertices": 1470,
+      "millis": 1
+    },
+    {
+      "cell": "-4/1",
+      "eligible": 1,
+      "meshed": 1,
+      "vertices": 102,
+      "millis": 0
+    },
+    {
+      "cell": "-3/1",
+      "eligible": 22,
+      "meshed": 22,
+      "vertices": 1617,
+      "millis": 1
+    },
+    {
+      "cell": "1/2",
+      "eligible": 27,
+      "meshed": 27,
+      "vertices": 972,
+      "millis": 0
+    },
+    {
+      "cell": "-1/2",
+      "eligible": 21,
+      "meshed": 21,
+      "vertices": 1110,
+      "millis": 0
+    },
+    {
+      "cell": "-2/2",
+      "eligible": 25,
+      "meshed": 25,
+      "vertices": 1335,
+      "millis": 1
+    },
+    {
+      "cell": "0/1",
+      "eligible": 22,
+      "meshed": 22,
+      "vertices": 951,
+      "millis": 0
+    },
+    {
+      "cell": "2/-3",
+      "eligible": 16,
+      "meshed": 16,
+      "vertices": 795,
+      "millis": 0
+    },
+    {
+      "cell": "2/-2",
+      "eligible": 21,
+      "meshed": 21,
+      "vertices": 792,
+      "millis": 0
+    },
+    {
+      "cell": "2/-4",
+      "eligible": 15,
+      "meshed": 15,
+      "vertices": 504,
+      "millis": 0
+    },
+    {
+      "cell": "2/-6",
+      "eligible": 6,
+      "meshed": 6,
+      "vertices": 207,
+      "millis": 0
+    },
+    {
+      "cell": "-2/1",
+      "eligible": 31,
+      "meshed": 31,
+      "vertices": 1677,
+      "millis": 1
+    },
+    {
+      "cell": "1/-2",
+      "eligible": 18,
+      "meshed": 18,
+      "vertices": 972,
+      "millis": 0
+    },
+    {
+      "cell": "6/-5",
+      "eligible": 4,
+      "meshed": 4,
+      "vertices": 252,
+      "millis": 0
+    },
+    {
+      "cell": "6/1",
+      "eligible": 4,
+      "meshed": 4,
+      "vertices": 159,
+      "millis": 0
+    },
+    {
+      "cell": "4/0",
+      "eligible": 23,
+      "meshed": 23,
+      "vertices": 1050,
+      "millis": 0
+    },
+    {
+      "cell": "5/0",
+      "eligible": 16,
+      "meshed": 16,
+      "vertices": 768,
+      "millis": 0
+    },
+    {
+      "cell": "0/-2",
+      "eligible": 14,
+      "meshed": 14,
+      "vertices": 1086,
+      "millis": 1
+    },
+    {
+      "cell": "-2/3",
+      "eligible": 17,
+      "meshed": 17,
+      "vertices": 942,
+      "millis": 0
+    },
+    {
+      "cell": "-2/-5",
+      "eligible": 20,
+      "meshed": 20,
+      "vertices": 1398,
+      "millis": 1
+    },
+    {
+      "cell": "-3/-3",
+      "eligible": 37,
+      "meshed": 37,
+      "vertices": 1740,
+      "millis": 1
+    },
+    {
+      "cell": "-4/-3",
+      "eligible": 5,
+      "meshed": 5,
+      "vertices": 204,
+      "millis": 0
+    },
+    {
+      "cell": "0/-6",
+      "eligible": 6,
+      "meshed": 6,
+      "vertices": 549,
+      "millis": 0
+    },
+    {
+      "cell": "0/-5",
+      "eligible": 10,
+      "meshed": 10,
+      "vertices": 1080,
+      "millis": 1
+    },
+    {
+      "cell": "3/0",
+      "eligible": 23,
+      "meshed": 23,
+      "vertices": 1035,
+      "millis": 1
+    },
+    {
+      "cell": "2/-1",
+      "eligible": 21,
+      "meshed": 21,
+      "vertices": 753,
+      "millis": 0
+    },
+    {
+      "cell": "1/-1",
+      "eligible": 26,
+      "meshed": 26,
+      "vertices": 1293,
+      "millis": 1
+    },
+    {
+      "cell": "1/0",
+      "eligible": 29,
+      "meshed": 29,
+      "vertices": 1464,
+      "millis": 1
+    },
+    {
+      "cell": "0/-4",
+      "eligible": 4,
+      "meshed": 4,
+      "vertices": 222,
+      "millis": 0
+    },
+    {
+      "cell": "2/1",
+      "eligible": 25,
+      "meshed": 25,
+      "vertices": 1362,
+      "millis": 1
+    },
+    {
+      "cell": "6/0",
+      "eligible": 1,
+      "meshed": 1,
+      "vertices": 93,
+      "millis": 0
+    },
+    {
+      "cell": "5/-6",
+      "eligible": 18,
+      "meshed": 18,
+      "vertices": 1128,
+      "millis": 0
+    },
+    {
+      "cell": "5/-5",
+      "eligible": 29,
+      "meshed": 29,
+      "vertices": 1350,
+      "millis": 1
+    },
+    {
+      "cell": "6/-2",
+      "eligible": 5,
+      "meshed": 5,
+      "vertices": 321,
+      "millis": 0
+    },
+    {
+      "cell": "3/-1",
+      "eligible": 17,
+      "meshed": 17,
+      "vertices": 690,
+      "millis": 0
+    },
+    {
+      "cell": "4/-1",
+      "eligible": 13,
+      "meshed": 13,
+      "vertices": 960,
+      "millis": 0
+    },
+    {
+      "cell": "6/-6",
+      "eligible": 7,
+      "meshed": 7,
+      "vertices": 351,
+      "millis": 0
+    },
+    {
+      "cell": "-3/2",
+      "eligible": 23,
+      "meshed": 23,
+      "vertices": 1311,
+      "millis": 1
+    },
+    {
+      "cell": "-1/-2",
+      "eligible": 12,
+      "meshed": 12,
+      "vertices": 501,
+      "millis": 0
+    },
+    {
+      "cell": "-2/-1",
+      "eligible": 8,
+      "meshed": 8,
+      "vertices": 435,
+      "millis": 0
+    },
+    {
+      "cell": "-4/2",
+      "eligible": 1,
+      "meshed": 1,
+      "vertices": 30,
+      "millis": 0
+    },
+    {
+      "cell": "-1/-1",
+      "eligible": 43,
+      "meshed": 43,
+      "vertices": 2520,
+      "millis": 1
+    },
+    {
+      "cell": "-1/-3",
+      "eligible": 4,
+      "meshed": 4,
+      "vertices": 273,
+      "millis": 0
+    },
+    {
+      "cell": "-2/-2",
+      "eligible": 12,
+      "meshed": 12,
+      "vertices": 582,
+      "millis": 0
+    },
+    {
+      "cell": "-1/-4",
+      "eligible": 51,
+      "meshed": 51,
+      "vertices": 2985,
+      "millis": 1
+    },
+    {
+      "cell": "-2/-4",
+      "eligible": 30,
+      "meshed": 30,
+      "vertices": 1689,
+      "millis": 1
+    },
+    {
+      "cell": "-2/-3",
+      "eligible": 53,
+      "meshed": 53,
+      "vertices": 2484,
+      "millis": 2
+    },
+    {
+      "cell": "-3/-2",
+      "eligible": 44,
+      "meshed": 44,
+      "vertices": 2376,
+      "millis": 2
+    },
+    {
+      "cell": "-3/-4",
+      "eligible": 15,
+      "meshed": 15,
+      "vertices": 795,
+      "millis": 1
+    },
+    {
+      "cell": "-1/-5",
+      "eligible": 45,
+      "meshed": 45,
+      "vertices": 2853,
+      "millis": 1
+    },
+    {
+      "cell": "-3/-1",
+      "eligible": 9,
+      "meshed": 9,
+      "vertices": 456,
+      "millis": 0
+    },
+    {
+      "cell": "6/-1",
+      "eligible": 2,
+      "meshed": 2,
+      "vertices": 186,
+      "millis": 0
+    },
+    {
+      "cell": "1/-6",
+      "eligible": 3,
+      "meshed": 3,
+      "vertices": 210,
+      "millis": 0
+    },
+    {
+      "cell": "6/-4",
+      "eligible": 2,
+      "meshed": 2,
+      "vertices": 123,
+      "millis": 0
+    },
+    {
+      "cell": "-3/-5",
+      "eligible": 1,
+      "meshed": 1,
+      "vertices": 165,
+      "millis": 0
+    },
+    {
+      "cell": "-4/-5",
+      "eligible": 2,
+      "meshed": 2,
+      "vertices": 195,
+      "millis": 0
+    },
+    {
+      "cell": "-4/-4",
+      "eligible": 1,
+      "meshed": 1,
+      "vertices": 66,
+      "millis": 0
+    },
+    {
+      "cell": "-4/-2",
+      "eligible": 5,
+      "meshed": 5,
+      "vertices": 246,
+      "millis": 0
+    },
+    {
+      "cell": "0/-3",
+      "eligible": 2,
+      "meshed": 2,
+      "vertices": 195,
+      "millis": 0
+    },
+    {
+      "cell": "-4/-1",
+      "eligible": 2,
+      "meshed": 2,
+      "vertices": 78,
+      "millis": 0
+    }
+  ]
+}

@@ -57,9 +57,14 @@ export function checkPremiumRelease(directory, requireBrowser = false) {
     const evidence = JSON.parse(readFileSync(join(directory, 'validation.json'), 'utf8'));
     assert.equal(evidence.schemaVersion, 1);
     assert.equal(evidence.geojsonSha256, sha256, 'La evidencia de navegador corresponde a otro GeoJSON');
+    assert.ok(evidence.functionalOk === true && evidence.visualOk === true,
+      'La evidencia debe aprobar la validación funcional y visual');
     for (const device of ['desktop', 'mobile']) {
       const result = evidence.devices?.[device];
-      assert.ok(result?.buildings > 0 && result.cartography && result.dem && result.fallback && result.exclusive,
+      assert.ok(result?.buildings > 0 && result.cartography === true && result.dem === true
+        && result.fallback === true && result.exclusive === true && result.functionalOk === true
+        && result.visual?.ok === true && result.visual.captures?.detallada?.ok === true
+        && result.visual.captures?.cartografica?.ok === true,
         `Validación de navegador incompleta en ${device}`);
     }
   }

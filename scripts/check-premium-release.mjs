@@ -26,6 +26,21 @@ export function checkPremiumRelease(directory, requireBrowser = false) {
   assert.ok(Number.isInteger(inventory.eligible) && Number.isInteger(inventory.meshedOfflineLod1)
     && inventory.meshedOfflineLod1 > 0 && inventory.meshedOfflineLod1 <= inventory.eligible && inventory.eligible <= inventory.districtFootprints);
   assert.equal(inventory.meshedPercent, 100 * inventory.meshedOfflineLod1 / inventory.districtFootprints);
+  assert.ok(Array.isArray(inventory.cells) && inventory.cells.length > 0, 'Inventario sin celdas');
+  const cellIds = new Set();
+  let eligible = 0;
+  let meshed = 0;
+  for (const cell of inventory.cells) {
+    assert.ok(typeof cell.cell === 'string' && cell.cell.length > 0 && !cellIds.has(cell.cell), 'Celda inválida o duplicada');
+    assert.ok(Number.isSafeInteger(cell.eligible) && cell.eligible > 0
+      && Number.isSafeInteger(cell.meshed) && cell.meshed >= 0 && cell.meshed <= cell.eligible,
+      'Conteos de celda inválidos');
+    cellIds.add(cell.cell);
+    eligible += cell.eligible;
+    meshed += cell.meshed;
+  }
+  assert.equal(eligible, inventory.eligible);
+  assert.equal(meshed, inventory.meshedOfflineLod1);
   for (const feature of data.features) {
     const id = feature.id;
     assert.ok(id >= 2 && feature.properties?.osm_ref === `${id % 2 ? 'relation' : 'way'}/${Math.floor(id / 2)}`,

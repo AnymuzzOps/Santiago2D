@@ -3,25 +3,117 @@ name: Prepare Premium District
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Etapas a ejecutar
+        type: choice
+        options:
+          - both
+          - acquire
+          - validate
+        default: both
+      reuse_run_id:
+        description: ID de ejecución que publicó los datos (solo validación)
+        type: string
       reuse_artifact_id:
-        description: ID de un artifact de este repositorio (vacío para ingesta nueva)
-        required: false
+        description: ID del artifact previo (opcional con reuse_run_id)
         type: string
       expected_geojson_sha256:
-        description: SHA-256 del GeoJSON (obligatorio al reutilizar)
-        required: false
+        description: SHA-256 adicional del GeoJSON (opcional al reutilizar)
         type: string
+      refresh_extract:
+        description: Descargar un nuevo snapshot de Chile incluso si hay caché
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: prepare-premium-district
-  cancel-in-progress: false
-
 jobs:
-  prepare:
+  configure:
+    runs-on: ubuntu-24.04
+    outputs:
+      reuse: ${{ steps.check.outputs.reuse }}
+    steps:
+      - name: Check inputs
+        id: check
+        env:
+          MODE: ${{ inputs.mode }}
+          RUN_ID: ${{ inputs.reuse_run_id }}
+          ARTIFACT_ID: ${{ inputs.reuse_artifact_id }}
+          EXPECTED_SHA: ${{ inputs.expected_geojson_sha256 }}
+          REFRESH: ${{ inputs.refresh_extract }}
+        run: |
+          if [[ -n $RUN_ID || -n $ARTIFACT_ID ]]; then
+            if [[ $MODE == acquire || $REFRESH == true ]]; then
+              echo '::error::La recuperación de un artifact solo permite validar.'
+              exit 1
+            fi
+            echo 'reuse=true' >> "$GITHUB_OUTPUT"
+          elif [[ $MODE == validate || -n $EXPECTED_SHA ]]; then
+            echo '::error::Indica reuse_run_id o reuse_artifact_id.'
+            exit 1
+          else
+            echo 'reuse=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  acquire:
+    needs: configure
+    if: needs.configure.outputs.reuse == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      artifact_id: ${{ steps.data.outputs.artifact-id }}
+    env:
+      OSM_EXTRACT_CACHE: .osm-cache/chile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Osmium
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y osmium-tool=1.16.0-1build1
+      - name: Restore Geofabrik snapshot
+        id: cache
+        if: '!inputs.refresh_extract'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.OSM_EXTRACT_CACHE }}
+          key: geofabrik-chile-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: geofabrik-chile-v1-
+      - name: Prepare real OSM extract
+        run: bash scripts/prepare-providencia.sh premium-artifact
+      - name: Publish verified OSM data
+        id: data
+        uses: actions/upload-artifact@v4
+        with:
+          name: providencia-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: premium-artifact/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save verified Geofabrik snapshot
+        if: steps.cache.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.OSM_EXTRACT_CACHE }}
+          key: geofabrik-chile-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish ingestion failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: providencia-ingestion-error-${{ github.run_id }}-${{ github.run_attempt }}
+          path: premium-artifact/ingestion.json
+          if-no-files-found: ignore
+
+  validate:
+    needs: [configure, acquire]
+    if: >-
+      ${{ !cancelled() && needs.configure.result == 'success' && inputs.mode != 'acquire' &&
+          (needs.configure.outputs.reuse == 'true' || needs.acquire.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -34,21 +126,20 @@ jobs:
         run: |
           npm ci
           npm test
-      - name: Install Osmium
-        if: inputs.reuse_artifact_id == ''
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y osmium-tool=1.16.0-1build1
-      - name: Prepare real OSM extract
-        if: inputs.reuse_artifact_id == ''
-        run: bash scripts/prepare-providencia.sh premium-artifact
-      - name: Reuse and verify existing OSM artifact
-        if: inputs.reuse_artifact_id != ''
+      - name: Recover and verify real OSM data
         env:
           GH_TOKEN: ${{ github.token }}
+          PREMIUM_RUN_ID: ${{ inputs.reuse_run_id }}
           PREMIUM_ARTIFACT_ID: ${{ inputs.reuse_artifact_id }}
           PREMIUM_EXPECTED_SHA256: ${{ inputs.expected_geojson_sha256 }}
-        run: bash scripts/reuse-providencia-artifact.sh premium-artifact
+          ACQUIRED_ARTIFACT_ID: ${{ needs.acquire.outputs.artifact_id }}
+          REUSE: ${{ needs.configure.outputs.reuse }}
+        run: |
+          if [[ $REUSE == false ]]; then
+            export PREMIUM_RUN_ID=$GITHUB_RUN_ID
+            export PREMIUM_ARTIFACT_ID=$ACQUIRED_ARTIFACT_ID
+          fi
+          bash scripts/reuse-providencia-artifact.sh premium-artifact
       - name: Audit real Stadia vector tiles
         env:
           SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
@@ -74,8 +165,10 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/premium-vite.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
-          curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1             http://127.0.0.1:4173/Santiago2D/ -o /dev/null
-          node --experimental-strip-types scripts/validate-providencia-browser.mjs             http://127.0.0.1:4173/Santiago2D/ premium-artifact/public/premium/r1 premium-artifact/captures
+          curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:4173/Santiago2D/ -o /dev/null
+          node --experimental-strip-types scripts/validate-providencia-browser.mjs \
+            http://127.0.0.1:4173/Santiago2D/ premium-artifact/public/premium/r1 premium-artifact/captures
       - name: Require independent Stadia audit
         if: always() && steps.stadia.outcome == 'failure'
         run: |

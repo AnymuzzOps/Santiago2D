@@ -72,22 +72,24 @@ Sobre los 52 GLB del recorte de referencia plano, el contenedor original suma 19
 
 Adoptar **B como motor interactivo**, manteniendo MapLibre para navegación base y compatibilidad, y **A como vista curada y referencia visual horneada**. La prioridad de B es eliminar la dependencia del GeoJSON completo por cámara, cuantizar y deduplicar materiales, separar transporte, terreno y arquitectura, y sustituir puntos singulares por GLB verificables. El orden de adopción es un índice geográfico de sectores para búsqueda por viewport, orígenes métricos locales para las mallas, bordes de DEM compartidos, compresión geométrica y de texturas, un LOD de horizonte y pruebas de GPU física por clase de dispositivo. Para decidir si OSM2World pasa a ser generador principal, comparar su salida offline con el GLB existente sobre el mismo recorte y medir cobertura de puentes, partes de edificios, cubiertas y tamaño. Para A, mantener versión de escena, orientación, carta de alturas y borde de cada sector. Ambas salidas pueden crecer por zonas sin sustituir la web vigente. Las mejoras dependerán de modelos y fotografías autorizados, de cartografía más completa y de una dirección artística propia.
 
-## Evidencia local de referencia
+## Comparativa verificada en Actions
 
-Cada imagen presenta el motor actual, A y B de izquierda a derecha. Las teselas y los sectores representan 325 huellas del mismo recorte. A y B cuentan con DEM, calles y árboles reales incluidos en el build. El motor actual consulta Stadia y Mapzen en tiempo real. En la toma local ambos servicios estaban bloqueados por el proxy. Los avisos siguen visibles. La panorámica del motor actual queda en fallback sin cartografía, y la arquitectura OSM se aprecia en las otras dos vistas. Es una comprobación local de arquitectura y funcionamiento. La comparación con los servicios activos se ejecuta en Actions sobre el commit de escena `c2c4727`. [Ejecución de escritorio y móvil](https://github.com/AnymuzzOps/Santiago2D/actions/runs/46684765050)
+Cada imagen presenta el motor actual, A y B de izquierda a derecha. GitHub Actions completó las 18 combinaciones con Chromium 159 y SwiftShader. En las seis tomas del motor actual se confirmó cartografía Stadia activa y DEM activo, y A/B usan terreno y contexto incluidos al prerenderizar. Se verificó el SHA-256 de los dos ZIP antes de producir las comparativas. [Ejecución](https://github.com/AnymuzzOps/Santiago2D/actions/runs/46684765050) · [Capturas originales de escritorio](https://github.com/AnymuzzOps/Santiago2D/actions/runs/46684765050/artifacts/15509415243) · [Capturas originales de móvil](https://github.com/AnymuzzOps/Santiago2D/actions/runs/46684765050/artifacts/15508866135)
 
 | Perfil | Panorámica | Intermedia | Cercana |
 | --- | --- | --- | --- |
 | Escritorio | [Comparativa](evidencia-auditoria/escritorio-panoramica.jpg) | [Comparativa](evidencia-auditoria/escritorio-intermedia.jpg) | [Comparativa](evidencia-auditoria/escritorio-cercana.jpg) |
 | Móvil emulado | [Comparativa](evidencia-auditoria/movil-panoramica.jpg) | [Comparativa](evidencia-auditoria/movil-intermedia.jpg) | [Comparativa](evidencia-auditoria/movil-cercana.jpg) |
 
-| Métrica local | Actual | A | B |
+| Métrica en Actions | Actual | A | B |
 | --- | --- | --- | --- |
-| Primer detalle observado, escritorio | 6,94–7,07 s en OSM | 0,69–0,71 s | 0,88–1,18 s |
-| Primer detalle observado, móvil emulado | 3,40–3,62 s en OSM | 0,65–0,79 s | 0,84–1,01 s |
-| p95 del intervalo RAF, escritorio | 16,7–299,9 ms | 16,7–16,8 ms | 166,6–266,6 ms |
-| p95 del intervalo RAF, móvil emulado | 16,7–216,6 ms | 16,7–16,8 ms | 16,8–83,3 ms |
-| Memoria de assets propia registrada | Estimación de geometría en JSON | 1,25–5,25 MiB en bitmaps | 2,53–11,98 MiB de GLB sectorial residente |
-| Transferencia de assets propia registrada | Véase transferencia observable en JSON | 33–136 KiB | 1,66–2,72 MiB en sectores |
+| Primer detalle registrado, escritorio | 7,20–7,34 s en vistas intermedia y cercana | 0,53–0,58 s | 0,71–0,72 s |
+| Primer detalle registrado, móvil emulado | 2,79–3,89 s | 0,47–0,50 s | 0,56–0,57 s |
+| p95 del intervalo RAF durante el gesto, escritorio | 500–7.283 ms | 16,7–16,8 ms | 100–166,7 ms |
+| p95 del intervalo RAF durante el gesto, móvil emulado | 1.600–1.983 ms | 16,7–16,8 ms | 16,7–33,3 ms |
+| Assets residentes registrados | Estimación de geometría en JSON | 1,25–5,25 MiB en bitmaps | 2,53–11,98 MiB en GLB sectoriales |
+| Transferencia por vista registrada | Véase transferencia observable en JSON | 33–136 KiB en la pirámide | 1,66–2,51 MiB en sectores más contexto compartido |
 
-El primer evento del motor actual corresponde a edificios detallados. Para A y B se toma el primer frame con contenido, no el fin del refinamiento. El intervalo RAF incluye el compositor y la emulación. La estabilidad de A y el coste del GLB grande en B justifican prototipar la cuantización antes de extender B sin cambios. Las cifras no son objetivos alcanzados en móvil físico. [Informe completo](evidencia-auditoria/mediciones-locales.json)
+El primer evento del motor actual registra edificios detallados. Para A y B se toma el primer frame con contenido, antes de terminar el refinamiento. El motor actual dio tres intervalos de cuadro por vista móvil en software, por lo que sus p95 representan bloqueos de esta pasada y carecen de estabilidad estadística. No se extrapolan a GPU física ni a teléfonos reales. Pasaron 35 pruebas, el build y los dos perfiles de Actions. [Métricas de escritorio](evidencia-auditoria/mediciones-actions-escritorio.json) · [Métricas de móvil](evidencia-auditoria/mediciones-actions-movil.json) · [Prueba local con bloqueo de servicios](evidencia-auditoria/mediciones-locales.json)
+
+La vista A proporciona el salto más visible en continuidad de luz y sombras a escala de barrio. B conserva volumen y composición a lo largo del gesto, con menos trabajo de generación que el renderer actual. Todavía muestra bordes cortados y fachadas repetitivas. La mejora prevista de B en producción requiere modelado semántico, materiales independientes del color, geometría emblemática autorizada y una capa de horizonte. Los bordes, la ausencia de modelos singulares y la resolución del raster limitan la identidad en las vistas cercanas.

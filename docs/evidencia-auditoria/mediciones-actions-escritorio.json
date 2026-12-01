@@ -1,0 +1,197 @@
+{
+  "renderer": "Chromium SwiftShader",
+  "version": "159.0.8154.6",
+  "results": [
+    {
+      "device": "escritorio",
+      "view": "panoramica",
+      "mode": "actual",
+      "firstDrawMs": null,
+      "renderer": null,
+      "vector": "activa",
+      "dem": "activo",
+      "actual": null,
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 5,
+        "medianMs": 383.4,
+        "p95Ms": 500
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "panoramica",
+      "mode": "A",
+      "firstDrawMs": 584,
+      "renderer": {
+        "residentBytes": 5505024,
+        "transferredBytes": 139332,
+        "draws": 21,
+        "elapsedMs": 353.5,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 552590,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "panoramica",
+      "mode": "B",
+      "firstDrawMs": 714,
+      "renderer": {
+        "residentBytes": 11437036,
+        "transferredBytes": 2626431,
+        "draws": 32,
+        "triangles": 96568,
+        "elapsedMs": 1340.3000000000175,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 3739922,
+      "gesture": {
+        "samples": 26,
+        "medianMs": 16.7,
+        "p95Ms": 100
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "intermedia",
+      "mode": "actual",
+      "firstDrawMs": 7336,
+      "renderer": null,
+      "vector": "activa",
+      "dem": "activo",
+      "actual": {
+        "lod": 2,
+        "buildings": 147,
+        "footprintSource": "vector",
+        "landmarkModels": [],
+        "drawCalls": 7,
+        "triangles": 68078,
+        "activeBytes": 9510584,
+        "generationMs": 270,
+        "firstChunkMs": 3296.7000000000116
+      },
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 3,
+        "medianMs": 750,
+        "p95Ms": 5549.8
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "intermedia",
+      "mode": "A",
+      "firstDrawMs": 528,
+      "renderer": {
+        "residentBytes": 5505024,
+        "transferredBytes": 139332,
+        "draws": 21,
+        "elapsedMs": 194.60000000000582,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 552170,
+      "gesture": {
+        "samples": 72,
+        "medianMs": 16.7,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "intermedia",
+      "mode": "B",
+      "firstDrawMs": 713,
+      "renderer": {
+        "residentBytes": 12557168,
+        "transferredBytes": 2458845,
+        "draws": 23,
+        "triangles": 112112,
+        "elapsedMs": 1397.1000000000058,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 3571136,
+      "gesture": {
+        "samples": 20,
+        "medianMs": 16.7,
+        "p95Ms": 150
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "cercana",
+      "mode": "actual",
+      "firstDrawMs": 7196,
+      "renderer": null,
+      "vector": "activa",
+      "dem": "activo",
+      "actual": {
+        "lod": 2,
+        "buildings": 209,
+        "footprintSource": "vector",
+        "landmarkModels": [],
+        "drawCalls": 12,
+        "triangles": 101812,
+        "activeBytes": 13963472,
+        "generationMs": 319.5999999999767,
+        "firstChunkMs": 2399.2999999999884
+      },
+      "observableTransferBytes": 2742104,
+      "gesture": {
+        "samples": 3,
+        "medianMs": 16.7,
+        "p95Ms": 7283
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "cercana",
+      "mode": "A",
+      "firstDrawMs": 580,
+      "renderer": {
+        "residentBytes": 2359296,
+        "transferredBytes": 91302,
+        "draws": 9,
+        "elapsedMs": 96,
+        "mode": "A"
+      },
+      "actual": null,
+      "observableTransferBytes": 500540,
+      "gesture": {
+        "samples": 73,
+        "medianMs": 16.7,
+        "p95Ms": 16.8
+      }
+    },
+    {
+      "device": "escritorio",
+      "view": "cercana",
+      "mode": "B",
+      "firstDrawMs": 710,
+      "renderer": {
+        "residentBytes": 12540408,
+        "transferredBytes": 2478913,
+        "draws": 20,
+        "triangles": 113049,
+        "elapsedMs": 1530.5999999999767,
+        "mode": "B"
+      },
+      "actual": null,
+      "observableTransferBytes": 3591204,
+      "gesture": {
+        "samples": 17,
+        "medianMs": 16.8,
+        "p95Ms": 166.7
+      }
+    }
+  ]
+}

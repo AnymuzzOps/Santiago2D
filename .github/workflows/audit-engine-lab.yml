@@ -30,9 +30,15 @@ jobs:
       - name: Install Blender, ImageMagick and PIL
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender imagemagick python3-pil
+          sudo apt-get install --no-install-recommends -y blender imagemagick python3-numpy python3-pil
       - name: Collect district streets and real elevation
         run: /usr/bin/python3 scripts/fetch-engine-environment.py "$RUNNER_TEMP/lab/environment.json"
+      - name: Archive the scoped OSM and DEM input
+        uses: actions/upload-artifact@v4
+        with:
+          name: contexto-providencia-osm-dem
+          path: ${{ runner.temp }}/lab/environment.json
+          if-no-files-found: error
       - name: Prepare raster pyramid and runtime sectors
         run: |
           node --experimental-strip-types scripts/prepare-engine-lab.mjs "$RUNNER_TEMP/lab/scene" "$RUNNER_TEMP/lab" "$RUNNER_TEMP/lab/environment.json"

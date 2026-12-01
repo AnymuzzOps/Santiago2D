@@ -3,7 +3,7 @@ import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { mapConfig } from '../config/mapConfig';
 import { customPois, customPoiTypeLabels, type CustomPoi } from '../data/customPois';
-import { createSantiagoGameStyle, type TileSourceKind } from '../map/style';
+import { createSantiagoGameStyle, makeGroundSurface, type TileSourceKind } from '../map/style';
 import { DemoPixelMap } from './DemoPixelMap';
 import { DioramaLayer } from './DioramaLayer';
 import { ArchitectureLayer, type Representation } from './ArchitectureLayer';
@@ -125,6 +125,10 @@ export function GameMap() {
           pixelRatio: Math.min(window.devicePixelRatio || 1, qualitySettings.media.pixelRatio),
           maxTileCacheSize: 96,
           maxTileCacheZoomLevels: 3,
+        });
+        map.on('styleimagemissing', ({ id }) => {
+          const texture = makeGroundSurface(id);
+          if (texture && !map.hasImage(id)) map.addImage(id, texture);
         });
         mapRef.current = map;
         const reportView = () => {

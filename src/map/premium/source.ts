@@ -1,6 +1,8 @@
 import type { Map as MapLibreMap, LayerSpecification } from 'maplibre-gl';
 import { containsBounds, osmAttribution, premiumLayers, premiumSource, vectorLayers, type PremiumData } from './district.ts';
 
+const contactShadow = 'premium-contact-occlusion';
+
 export function installPremiumSource(map: MapLibreMap, data: PremiumData) {
   const style = map.getStyle();
   const fill = style?.layers.find((layer) => layer.id === vectorLayers[0] && layer.type === 'fill');
@@ -18,6 +20,11 @@ export function installPremiumSource(map: MapLibreMap, data: PremiumData) {
     paint: { ...volume.paint, 'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 0 } },
   };
   // Zero opacity warms the GeoJSON tiles while the provider remains visible.
+  map.addLayer({
+    id: contactShadow, type: 'fill', source: premiumSource, minzoom: 15.8,
+    paint: { 'fill-color': '#3e3833', 'fill-opacity': 0,
+      'fill-translate': [1.8, 2.2], 'fill-translate-anchor': 'map' },
+  }, 'roads-minor-outline');
   map.addLayer(footprint, 'roads-minor-outline');
   map.addLayer(extrusions, 'place-labels');
   return true;
@@ -36,6 +43,7 @@ export function showPremium(map: MapLibreMap, enabled: boolean) {
     map.setPaintProperty(id, `${property}-transition`, { duration: 0 });
     map.setPaintProperty(id, property, enabled ? 0 : 1);
   }
+  if (map.getLayer(contactShadow)) map.setPaintProperty(contactShadow, 'fill-opacity', enabled ? 0.23 : 0);
   if (map.getLayer(premiumLayers[0])) map.setPaintProperty(premiumLayers[0], 'fill-opacity', Number(enabled));
   if (map.getLayer(premiumLayers[1])) map.setPaintProperty(premiumLayers[1], 'fill-extrusion-opacity', Number(enabled));
 }
@@ -43,6 +51,7 @@ export function showPremium(map: MapLibreMap, enabled: boolean) {
 export function removePremiumSource(map: MapLibreMap) {
   if (!map.getStyle() || !map.getSource(premiumSource)) return;
   showPremium(map, false);
+  if (map.getLayer(contactShadow)) map.removeLayer(contactShadow);
   for (const id of [...premiumLayers].reverse()) if (map.getLayer(id)) map.removeLayer(id);
   map.removeSource(premiumSource);
 }

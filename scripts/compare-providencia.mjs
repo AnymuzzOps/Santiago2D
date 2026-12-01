@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { authorizeStadiaRequest, withDeadline } from './providencia-browser-support.mjs';
+import { authorizeStadiaRequest, safeError, withDeadline } from './providencia-browser-support.mjs';
 
 const [before, after, output] = process.argv.slice(2);
 assert.ok(before && after && output, 'Uso: compare-providencia.mjs URL_ANTES URL_DESPUÉS SALIDA');
@@ -27,20 +27,23 @@ const browser = await chromium.launch({
 });
 
 async function sampleNavigation(page, session, viewport, mobile) {
-  await page.evaluate(() => {
-    window.panSamples = new Promise((resolve) => {
-      const samples = [];
-      let previous;
-      const start = performance.now();
-      const tick = (now) => {
-        if (previous !== undefined) samples.push(now - previous);
-        previous = now;
-        if (performance.now() - start < 1_500) requestAnimationFrame(tick);
-        else resolve(samples);
-      };
-      requestAnimationFrame(tick);
+  // Start the clock at the first RAF, including after a slow compositor readback.
+  await withDeadline(() => page.evaluate(() => new Promise((ready) => {
+    requestAnimationFrame((first) => {
+      window.panSamples = new Promise((resolve) => {
+        const samples = [];
+        let previous = first;
+        const tick = (now) => {
+          samples.push(now - previous);
+          previous = now;
+          if (now - first < 1_500 || samples.length < 3) requestAnimationFrame(tick);
+          else resolve(samples);
+        };
+        requestAnimationFrame(tick);
+      });
+      ready();
     });
-  });
+  })), 20_000, 'Primer cuadro del gesto');
   const x = Math.round(viewport.width * 0.46), y = Math.round(viewport.height * 0.57);
   const canvas = page.locator('.maplibregl-canvas');
   const bounds = await canvas.boundingBox();
@@ -64,7 +67,7 @@ async function sampleNavigation(page, session, viewport, mobile) {
   if (mobile) await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   else await page.mouse.up();
 
-  const intervals = await withDeadline(() => page.evaluate(() => window.panSamples), 5_000, 'Muestreo de cuadros');
+  const intervals = await withDeadline(() => page.evaluate(() => window.panSamples), 20_000, 'Muestreo de cuadros');
   assert.ok(intervals.length > 0, 'Sin cuadros durante el muestreo de navegación');
   intervals.sort((a, b) => a - b);
   return { frames: intervals.length, medianMs: intervals[Math.floor(intervals.length / 2)],
@@ -139,11 +142,11 @@ try {
         const session = await page.context().newCDPSession(page);
         if (filename) {
           await withDeadline(() => page.evaluate(() => new Promise((done) => {
-          requestAnimationFrame(() => requestAnimationFrame(done));
-        })), 10_000, 'Espera de cuadros');
-        const { data } = await withDeadline(() => session.send('Page.captureScreenshot', {
-          format: 'jpeg', quality: 86, optimizeForSpeed: true,
-        }), 60_000, 'Captura del compositor');
+            requestAnimationFrame(() => requestAnimationFrame(done));
+          })), 10_000, 'Espera de cuadros');
+          const { data } = await withDeadline(() => session.send('Page.captureScreenshot', {
+            format: 'jpeg', quality: 86, optimizeForSpeed: true,
+          }), 60_000, 'Captura del compositor');
           await writeFile(join(output, filename), Buffer.from(data, 'base64'));
         }
         const navigation = await sampleNavigation(page, session, viewport, mobile);
@@ -153,7 +156,7 @@ try {
           const data = document.querySelector('.premium-diagnostics')?.dataset;
           return { vector: data?.vector, dem: data?.dem, source: data?.source, buildings: data?.buildings };
         }), 5_000, 'Estado de proveedores').catch(() => null);
-        results.push({ scene, device, revision, pass, error: error.name, provider });
+        results.push({ scene, device, revision, pass, error: safeError(error, key), provider });
         console.error(`${scene} · ${device} · ${revision} · pasada ${pass} · ${error.name}`);
         process.exitCode = 1;
       } finally {

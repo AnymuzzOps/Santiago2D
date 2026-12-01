@@ -7,6 +7,8 @@ import { sunAzimuth, type Quality } from '../terrain';
 import { canUsePremium, installPremiumSource, removePremiumSource, showPremium } from '../premium/source';
 import { premiumLayers, premiumSource, validatePremiumData, vectorLayers, type PremiumData } from '../premium/district';
 import { landmarkMatches, readLandmarks, type Landmark } from '../premium/landmarks';
+import { diagnosticsEnabled, type PremiumDiagnostics } from '../premium/diagnostics';
+import { footprintBounds, intersection } from '../premium/district';
 import { ChunkCache } from './cache';
 import { chooseLod, chunkKey, groundFootprint, origin, pilot, projectLocal, readFootprint, type Building, type Footprint, type Lod } from './footprints';
 import { atlasSize, makeAtlas } from './materials';
@@ -20,7 +22,8 @@ const root = MercatorCoordinate.fromLngLat(origin);
 const scale = root.meterInMercatorCoordinateUnits();
 const transform = new Matrix4().set(scale, 0, 0, root.x, 0, 0, scale, root.y, 0, scale, 0, 0, 0, 0, 0, 1);
 const attributesUrl = import.meta.env.VITE_URBAN_ATTRIBUTES_URL?.trim();
-const premiumUrl = import.meta.env.VITE_PREMIUM_BUILDINGS_URL?.trim();
+const premiumUrl = import.meta.env.VITE_PREMIUM_BUILDINGS_URL?.trim()
+  || (import.meta.env.SANTIAGO_BUNDLED_PREMIUM ? `${import.meta.env.BASE_URL}premium/r1/buildings.geojson` : undefined);
 const landmarksUrl = import.meta.env.VITE_PREMIUM_LANDMARKS_URL?.trim();
 
 function disposeAsset(group: Group) {
@@ -71,6 +74,10 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   const failed = new Set<string>();
   let desired = new Map<string, Request>();
   let premiumData: PremiumData | undefined;
+  let loadState: PremiumDiagnostics['loading'] = premiumUrl ? 'cargando' : 'sin configurar';
+  let premiumError: string | null = null;
+  let discarded: number | null = null;
+  let onScreen = new Set<number>();
   let usingPremium = false;
   let landmarks: Landmark[] = [];
   const models = new Map<Landmark, Group | null>();
@@ -118,6 +125,20 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     };
   }
 
+  function reportDiagnostics(ids = new Set<number>()) {
+    if (!diagnosticsEnabled) return;
+    const exclusive = usingPremium && map.getLayer(vectorLayers[1]) && map.getLayer(premiumLayers[1])
+      && map.getPaintProperty(vectorLayers[1], 'fill-extrusion-opacity') === 0
+      && map.getPaintProperty(premiumLayers[1], 'fill-extrusion-opacity') === 1
+      && Boolean(map.getFilter(premiumLayers[1]));
+    const detail: PremiumDiagnostics = {
+      source: usingPremium ? 'osm' : 'vector', loading: loadState, footprints: premiumData?.features.length ?? 0,
+      detailed: [...ids].filter((id) => onScreen.has(id)).length, coverage: premiumData?.coverage ?? null,
+      discarded, lod, exclusive: Boolean(exclusive), error: premiumError,
+    };
+    map.getContainer().dispatchEvent(new CustomEvent('santiago-premium-diagnostics', { detail }));
+  }
+
   function publishReplacement() {
     if (!map.getStyle()) return;
     const ids = [...new Set([
@@ -135,6 +156,7 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       } else if (current) map.setFilter(id, null);
     }
     signature = next;
+    reportDiagnostics(new Set(ids));
     const labels = [...displayedLandmarks].map(({ name, approximate, license }) => ({ name, approximate, license }));
     const labelSignature = JSON.stringify(labels);
     if (landmarkSignature !== labelSignature) {
@@ -158,6 +180,7 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     clearDetail();
     usingPremium = use;
     showPremium(map, use);
+    reportDiagnostics();
   }
 
   function reconcileLandmarks() {
@@ -234,6 +257,9 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
 
     if (premiumData && !map.getSource(premiumSource)) installPremiumSource(map, premiumData);
     updateSource(Boolean(premiumData && canUsePremium(map, premiumData, usingPremium)));
+    discarded = usingPremium ? 0 : null;
+    onScreen = new Set();
+    const region = { west: view.getWest(), south: view.getSouth(), east: view.getEast(), north: view.getNorth() };
     const candidates = usingPremium ? premiumData!.features
       : map.querySourceFeatures('santiago', { sourceLayer: 'building' }) as Footprint[];
     const index = new Map<number, NonNullable<ReturnType<typeof readFootprint>>>();
@@ -241,12 +267,21 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     for (const candidate of candidates) {
       if (typeof candidate.id !== 'number' || index.has(candidate.id)) continue;
       const entry = readFootprint(candidate, usingPremium ? undefined : supplemental[candidate.id], usingPremium ? undefined : 14);
-      if (!entry) continue;
+      if (!entry) {
+        if (diagnosticsEnabled && discarded !== null) {
+          const bounds = footprintBounds(candidate.geometry);
+          if (bounds && intersection(bounds, region)) discarded++;
+        }
+        continue;
+      }
       const [lng, lat] = entry.center;
       if (lng < pilot.west || lng > pilot.east || lat < pilot.south || lat > pilot.north || !view.contains(entry.center)) continue;
       const point = map.project(entry.center);
       const canvas = map.getCanvas();
       if (point.x < -70 || point.y < -70 || point.x > canvas.clientWidth + 70 || point.y > canvas.clientHeight + 70) continue;
+      if (diagnosticsEnabled && point.x >= 0 && point.y >= 0 && point.x <= canvas.clientWidth && point.y <= canvas.clientHeight) {
+        onScreen.add(candidate.id);
+      }
       index.set(candidate.id, entry);
       sourceFootprints.set(candidate.id, candidate);
     }
@@ -309,9 +344,11 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
 
   async function loadJson(url: string) {
     const response = await fetch(url, { signal: workerController.signal });
-    if (!response.ok || Number(response.headers.get('content-length')) > 12_000_000) return;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (Number(response.headers.get('content-length')) > 12_000_000) throw new Error('Archivo superior a 12 MB');
     const text = await response.text();
-    if (text.length <= 12_000_000) return JSON.parse(text);
+    if (text.length > 12_000_000) throw new Error('Archivo superior a 12 MB');
+    return JSON.parse(text);
   }
 
   return {
@@ -368,8 +405,16 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
         void loadJson(premiumUrl).then((data) => {
           if (disposed) return;
           premiumData = validatePremiumData(data);
+          if (!premiumData) throw new Error('GeoJSON premium inválido');
+          loadState = 'disponible';
           schedule();
-        }).catch(() => {});
+        }).catch((error: unknown) => {
+          if (disposed) return;
+          loadState = 'error';
+          const message = error instanceof Error ? error.message : '';
+          premiumError = /^HTTP \d{3}$/.test(message) ? `GeoJSON premium: ${message}` : 'GeoJSON premium no disponible o inválido';
+          reportDiagnostics();
+        });
       }
       if (landmarksUrl) {
         const url = new URL(landmarksUrl, document.baseURI);
@@ -411,6 +456,9 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       map.off('terrain', schedule);
       map.off('sourcedata', handleCoverage);
       clearDetail();
+      updateSource(false);
+      lod = 0;
+      reportDiagnostics();
       removePremiumSource(map);
       for (const model of models.values()) if (model) disposeAsset(model);
       cache.clear();

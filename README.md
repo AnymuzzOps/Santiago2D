@@ -37,3 +37,5 @@ Para publicar un DEM aprobado, configura `SANTIAGO_DEM_TILE_URL` y `SANTIAGO_DEM
 [Motor de arquitectura urbana, pipeline offline y capturas de la Fase 3](docs/arquitectura-urbana.md)
 
 [Distrito premium de Providencia, auditoría ejecutable y pipeline de la Fase 4](docs/distrito-premium.md)
+
+[Activación real de Providencia y revisión de artifacts](docs/activacion-providencia.md)

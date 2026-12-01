@@ -4,6 +4,9 @@ import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import './styles.css';
 
+const EngineLab = React.lazy(() => import('./experiments/EngineLab'));
+const experimental = ['A', 'B'].includes(new URLSearchParams(location.search).get('motor') ?? '');
+
 const rootElement = document.getElementById('root');
 
 if (!rootElement) {
@@ -13,7 +16,7 @@ if (!rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <AppErrorBoundary>
-        <App />
+        {experimental ? <React.Suspense fallback={<p>Cargando escena…</p>}><EngineLab /></React.Suspense> : <App />}
       </AppErrorBoundary>
     </React.StrictMode>,
   );

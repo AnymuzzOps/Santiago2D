@@ -1,0 +1,15 @@
+.engine-lab {
+  width: min(96vw, 740px);
+  margin: 1rem auto;
+  color: #eef0ed;
+  font: 15px system-ui, sans-serif;
+}
+.engine-lab header { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.engine-lab h1 { font-size: 1.25rem; margin: 0.5rem 0; }
+.engine-lab nav, .lab-controls { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0.55rem 0; }
+.engine-lab a { color: #bdddcc; }
+.engine-lab canvas { display: block; width: 100%; aspect-ratio: 1; background: #22282a; touch-action: none; cursor: grab; }
+.engine-lab canvas:active { cursor: grabbing; }
+.engine-lab .lab-controls button { padding: 0.4rem 0.65rem; }
+.engine-lab p { margin: 0.35rem 0; }
+body:has(.engine-lab) { background: #22282a; }

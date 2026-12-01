@@ -1,0 +1,4 @@
+Asphalt003 Color and ORM, ambientCG / CC0 Textures, CC0 1.0.
+Downsampled from OSM2World-default-style, commit 3d82b2e97ae924b8e6599ed6664e407e9fe5ed30.
+https://github.com/tordanik/OSM2World-default-style/tree/3d82b2e97ae924b8e6599ed6664e407e9fe5ed30/textures/cc0textures/Asphalt003
+https://creativecommons.org/publicdomain/zero/1.0/

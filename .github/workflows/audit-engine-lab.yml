@@ -1,0 +1,61 @@
+name: Audit Urban Engine Lab
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/audit-engine-lab.yml'
+      - 'public/experimentos/**'
+      - 'scripts/*engine*'
+      - 'scripts/render-urban.py'
+      - 'src/experiments/**'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'desarrollo/auditoria-motores'
+    name: Compare · ${{ matrix.device }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [escritorio, movil]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Require the terrain prepared from real sources
+        run: |
+          jq -e '.available.terrain and .available.transport and .available.vegetation' public/experimentos/providencia/lab.json
+      - name: Build the three modes
+        env:
+          VITE_TILE_URL: https://tiles.stadiamaps.com/data/openmaptiles.json
+          VITE_DEM_PROVIDER: mapzen
+        run: npm run build
+      - run: npx --no-install playwright install --with-deps --no-shell chromium
+      - name: Compare with Stadia and DEM active
+        env:
+          SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
+          SANTIAGO_LAB_DEVICE: ${{ matrix.device }}
+          SANTIAGO_LAB_STRICT: '1'
+        run: |
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4178 --strictPort &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4178/Santiago2D/ -o /dev/null
+          node scripts/measure-engine-lab.mjs http://127.0.0.1:4178/Santiago2D/ comparativa
+      - uses: actions/upload-artifact@v4
+        if: '!cancelled()'
+        with:
+          name: comparativa-motores-${{ matrix.device }}
+          path: comparativa/
+          if-no-files-found: warn

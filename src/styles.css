@@ -1273,3 +1273,20 @@ button:focus-visible {
 .ortho-viewport { contain: strict; }
 .ortho-mosaic { position: absolute; left: 50%; top: 50%; }
 .ortho-mosaic img { position: absolute; pointer-events: none; }
+
+.premium-diagnostics {
+  position: absolute;
+  z-index: 8;
+  top: 5.5rem;
+  left: 0.75rem;
+  width: min(22rem, calc(100% - 1.5rem));
+  max-height: 42vh;
+  overflow: auto;
+  background: #172426ee;
+  color: #fff;
+  padding: 0.7rem;
+  border-radius: 0.35rem;
+  font-size: 0.78rem;
+}
+.premium-diagnostics dl { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0.25rem; margin-bottom: 0; }
+.premium-diagnostics dd { margin: 0; overflow-wrap: anywhere; }

@@ -1,0 +1,65 @@
+name: Prepare Premium District
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-premium-district
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies and run tests
+        run: |
+          npm ci
+          npm test
+      - name: Install Osmium
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y osmium-tool=1.16.0-1build1
+      - name: Prepare real OSM extract
+        run: bash scripts/prepare-providencia.sh premium-artifact
+      - name: Audit real Stadia vector tiles
+        env:
+          SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
+        run: node --experimental-strip-types scripts/audit-premium.mjs premium-artifact/stadia.json
+      - name: Install pinned Playwright Chromium build
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Build local preview with the exact prepared GeoJSON
+        env:
+          VITE_TILE_URL: https://tiles.stadiamaps.com/data/openmaptiles.json
+          VITE_TILE_ATTRIBUTION: '© Stadia Maps © OpenMapTiles © OpenStreetMap contributors'
+          VITE_DEM_PROVIDER: mapzen
+          VITE_PREMIUM_BUILDINGS_URL: /Santiago2D/premium-preview/buildings.geojson
+        run: |
+          mkdir -p public/premium-preview
+          cp premium-artifact/public/premium/r1/buildings.geojson public/premium-preview/
+          npm run build
+      - name: Validate real architecture, DEM and fallback in Chromium
+        env:
+          SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/premium-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1             http://127.0.0.1:4173/Santiago2D/ -o /dev/null
+          node --experimental-strip-types scripts/validate-providencia-browser.mjs             http://127.0.0.1:4173/Santiago2D/ premium-artifact/public/premium/r1 premium-artifact/captures
+      - name: Publish review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: providencia-premium-${{ github.run_id }}-${{ github.run_attempt }}
+          path: premium-artifact/
+          if-no-files-found: warn
+          retention-days: 14

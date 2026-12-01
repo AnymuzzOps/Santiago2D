@@ -11,6 +11,8 @@ import { applyTerrain, qualitySettings, resolveTerrain, terrainSourceId, vertica
 import { VegetationLayer } from './VegetationLayer';
 import { MapPoiMarker, type MapPoiMarkerConstructor } from './MapPoiMarker';
 
+import { PremiumDiagnostics } from './PremiumDiagnostics';
+import { diagnosticsEnabled } from '../map/premium/diagnostics';
 import { readCamera } from '../map/premium/view';
 
 const linkedCamera = readCamera(new URLSearchParams(window.location.search).get('camera'), mapConfig.navigationBounds);
@@ -18,6 +20,10 @@ const terrainConfig = resolveTerrain(import.meta.env);
 const terrainExaggeration = verticalScale(import.meta.env.VITE_DEM_EXAGGERATION);
 
 const tileUrl = import.meta.env.VITE_TILE_URL?.trim();
+const tileHost = () => {
+  try { return tileUrl ? new URL(tileUrl, window.location.href).hostname : 'Sin fuente'; }
+  catch { return 'Fuente inválida'; }
+};
 const tileAttribution = import.meta.env.VITE_TILE_ATTRIBUTION?.trim() || mapConfig.defaultAttribution;
 const showManualPois = import.meta.env.VITE_ENABLE_MANUAL_POIS === 'true';
 const isPoiEditorEnabled = import.meta.env.VITE_ENABLE_POI_EDITOR === 'true';
@@ -286,6 +292,8 @@ export function GameMap() {
             )}
           </div>
         )}
+        {diagnosticsEnabled && <PremiumDiagnostics map={mapInstance} endpoint={tileHost()}
+          mapError={hasTileError || mapUnavailable} demEnabled={terrainEnabled} demError={terrainError} />}
         {shouldRenderMapLibre && terrainError && (
           <div className="terrain-notice" role="status">Relieve no disponible</div>
         )}

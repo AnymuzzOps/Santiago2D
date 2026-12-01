@@ -39,3 +39,5 @@ Para publicar un DEM aprobado, configura `SANTIAGO_DEM_TILE_URL` y `SANTIAGO_DEM
 [Distrito premium de Providencia, auditoría ejecutable y pipeline de la Fase 4](docs/distrito-premium.md)
 
 [Activación real de Providencia y revisión de artifacts](docs/activacion-providencia.md)
+
+[Corrección de Chromium y reutilización del artifact de Providencia](docs/correccion-providencia.md)

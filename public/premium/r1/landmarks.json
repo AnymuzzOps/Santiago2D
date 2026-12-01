@@ -1,0 +1,16 @@
+[
+  {
+    "source": "osm",
+    "id": 2359421898,
+    "name": "Gran Torre Costanera",
+    "model": "gran-torre-costanera.glb",
+    "bearing": 0,
+    "anchor": [
+      -70.6067915,
+      -33.4169269
+    ],
+    "license": "CC BY 4.0 · Santiago2D; huella OSM ODbL 1.0",
+    "reference": "https://www.openstreetmap.org/way/1179710949",
+    "approximate": true
+  }
+]

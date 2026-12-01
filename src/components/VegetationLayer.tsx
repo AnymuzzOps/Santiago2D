@@ -4,8 +4,12 @@ import { qualitySettings, terrainSourceId, type Quality } from '../map/terrain';
 import { premiumSource } from '../map/premium/district';
 import { containsGroundPoint, plantedGrid, registeredTrees, treeGeometry, type TreeCollection, type TreeOrigin } from '../map/vegetation';
 
+import type { createTreeLayer, TreeInstance } from '../map/vegetation-3d';
+
 const sourceId = 'santiago-vegetation';
 const minZoom = 14.8;
+const treeMeshId = 'santiago-vegetation-instances';
+const treeMeshZoom = 16.2;
 const treeUrl = import.meta.env.VITE_TREE_GEOJSON_URL?.trim();
 const treeAttribution = import.meta.env.VITE_TREE_ATTRIBUTION?.trim();
 const habitat = [
@@ -46,6 +50,10 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
     let lastSignature = '';
     let mappedTrees: [number, number][] = [];
     const controller = new AbortController();
+    let mesh: ReturnType<typeof createTreeLayer> | undefined;
+    let heightSignature = '';
+    let instancesReady = false;
+    let meshPending = false;
 
     function update() {
       frame = 0;
@@ -60,6 +68,21 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
 
       const collection: TreeCollection = { type: 'FeatureCollection', features: [] };
       const zoom = map.getZoom();
+      if (zoom >= treeMeshZoom && !meshPending && !mesh) {
+        meshPending = true;
+        const target = map;
+        void import('../map/vegetation-3d').then(({ createTreeLayer }) => {
+          if (controller.signal.aborted || !target.getSource(sourceId)) return;
+          mesh = createTreeLayer(budget, () => {
+            instancesReady = true;
+            target.setLayoutProperty('vegetation-trunks', 'visibility', 'none');
+            target.setLayerZoomRange('vegetation-crowns', minZoom, treeMeshZoom);
+            schedule();
+          });
+          target.addLayer(mesh.layer, 'place-labels');
+        }).catch(() => {}).finally(() => { meshPending = false; });
+      }
+      const trees: TreeInstance[] = [];
       if (zoom >= minZoom) {
         const center = map.getCenter();
         const canvas = map.getCanvas();
@@ -85,7 +108,12 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
           const key = point.map((coordinate) => coordinate.toFixed(5)).join(',');
           if (points.has(key)) return;
           points.add(key);
-          collection.features.push(...treeGeometry(point, origin));
+          const features = treeGeometry(point, origin);
+          collection.features.push(...features);
+          const crown = features[3];
+          const radius = Math.max(...crown.geometry.coordinates[0].map(([lng]) => Math.abs(lng - point[0])))
+            * 111_320 * Math.cos(point[1] * Math.PI / 180);
+          if (zoom >= treeMeshZoom) trees.push({ point, radius, height: features[4].properties.height, color: crown.properties.color });
         }
 
         mappedTrees.forEach((point) => plant(point, 'registrado'));
@@ -93,6 +121,13 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
       }
 
       const signature = JSON.stringify(collection);
+      if (instancesReady) {
+        const signature3d = JSON.stringify(trees.map(({ point }) => [point, map.getTerrain() ? map.queryTerrainElevation(point) : 0]));
+        if (signature3d !== heightSignature) {
+          heightSignature = signature3d;
+          mesh?.update(trees);
+        }
+      }
       if (signature !== lastSignature) {
         lastSignature = signature;
         (map.getSource(sourceId) as GeoJSONSource).setData(collection);
@@ -108,6 +143,10 @@ export function VegetationLayer({ map, quality }: { map: MapLibreMap | null; qua
     };
     function removeVegetation() {
       if (!map?.getStyle()) return;
+      if (map.getLayer(treeMeshId)) map.removeLayer(treeMeshId);
+      instancesReady = false;
+      mesh = undefined;
+      heightSignature = '';
       for (const layer of [...layers].reverse()) if (map.getLayer(layer.id)) map.removeLayer(layer.id);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
       lastSignature = '';

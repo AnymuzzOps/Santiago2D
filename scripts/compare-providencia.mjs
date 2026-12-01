@@ -7,7 +7,14 @@ import { authorizeStadiaRequest, withDeadline } from './providencia-browser-supp
 
 const [before, after, output] = process.argv.slice(2);
 assert.ok(before && after && output, 'Uso: compare-providencia.mjs URL_ANTES URL_DESPUÉS SALIDA');
-const camera = '-70.6048,-33.4191,16.65,55,-20';
+const cameras = { panoramica: '-70.6068,-33.4177,14.7,47,-20',
+  barrio: '-70.6048,-33.4191,16.65,55,-20', cercana: '-70.6068,-33.4178,17.45,56,-20' };
+const scene = process.env.SANTIAGO_SCENE || 'barrio';
+const target = process.env.SANTIAGO_DEVICE || 'escritorio';
+const repeats = Number(process.env.SANTIAGO_PASSES || 3);
+const camera = cameras[scene];
+assert.ok(camera && Number.isInteger(repeats) && repeats >= 2 && repeats <= 6);
+const software = process.env.SANTIAGO_GPU !== '1';
 const profiles = { escritorio: { width: 1200, height: 800 }, movil: { width: 390, height: 844 } };
 const results = [];
 const key = process.env.SANTIAGO_STADIA_KEY;
@@ -16,7 +23,7 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   channel: process.env.CHROMIUM_PATH ? undefined : 'chromium',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
 });
 
 async function sampleNavigation(page, session, viewport, mobile) {
@@ -64,10 +71,22 @@ async function sampleNavigation(page, session, viewport, mobile) {
     p95Ms: intervals[Math.ceil(intervals.length * 0.95) - 1] };
 }
 
+let graphics;
 try {
-  for (const [device, viewport] of Object.entries(profiles)) {
-    let referencePose;
-    for (const [revision, base] of [['antes', before], ['despues', after]]) {
+  const cdp = await browser.newBrowserCDPSession();
+  try {
+    const { gpu } = await withDeadline(() => cdp.send('SystemInfo.getInfo'), 5_000, 'Información gráfica');
+    graphics = gpu.auxAttributes?.glRenderer;
+  } finally {
+    await cdp.detach();
+  }
+  assert.ok(profiles[target], 'Perfil de comparación inválido');
+  const device = target, viewport = profiles[target];
+  let referencePose;
+  for (let pass = 1; pass <= repeats; pass++) {
+    const revisions = [['antes', before], ['despues', after]];
+    if (pass % 2 === 0) revisions.reverse();
+    for (const [revision, base] of revisions) {
       const mobile = device === 'movil';
       const page = await browser.newPage({ viewport, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
       try {
@@ -96,35 +115,47 @@ try {
         const hash = createHash('sha256').update(await response.body()).digest('hex');
         referenceHash ??= hash;
         assert.equal(hash, referenceHash, 'Las dos revisiones deben servir el mismo GeoJSON');
-        await page.waitForFunction(() => {
+        await page.waitForFunction(({ panorama, tower }) => {
           const panel = document.querySelector('.premium-diagnostics')?.dataset;
-          return panel?.source === 'osm' && panel.exclusive === 'true' && Number(panel.buildings) > 0
+          if (panel?.vector !== 'activa' || panel.dem !== 'activo' || !window.comparisonPose) return false;
+          if (panorama) return true;
+          return panel.source === 'osm' && panel.exclusive === 'true' && Number(panel.buildings) > 0
             && window.comparisonMetrics?.footprintSource === 'osm'
-            && performance.now() - window.comparisonChanged > 800;
-        }, undefined, { timeout: 45_000, polling: 200 });
+            && (!tower || window.comparisonMetrics?.landmarkModels.some(({ name }) => name === 'Gran Torre Costanera'))
+            && performance.now() - window.comparisonChanged > 650;
+        }, { panorama: scene === 'panoramica', tower: scene === 'cercana' && revision === 'despues' },
+        { timeout: 90_000, polling: 220 });
         const state = await page.evaluate(() => {
           const panel = document.querySelector('.premium-diagnostics');
           const { center, zoom, pitch, bearing } = window.comparisonPose;
           panel.style.visibility = 'hidden';
-          const notice = document.querySelector('.map-notice');
-          if (notice) notice.style.visibility = 'hidden';
           return { pose: [...center, zoom, pitch, bearing], vector: panel.dataset.vector, dem: panel.dataset.dem,
             buildings: Number(panel.dataset.buildings), metrics: window.comparisonMetrics };
         });
         referencePose ??= state.pose;
         assert.deepEqual(state.pose, referencePose, 'La cámara cambió entre las dos revisiones');
         const readyMs = Math.round(performance.now() - started);
-        const filename = `${device}-${revision}.jpg`;
+        const filename = pass === 1 ? `${scene}-${device}-${revision}.jpg` : null;
         const session = await page.context().newCDPSession(page);
-        await withDeadline(() => page.evaluate(() => new Promise((done) => {
+        if (filename) {
+          await withDeadline(() => page.evaluate(() => new Promise((done) => {
           requestAnimationFrame(() => requestAnimationFrame(done));
         })), 10_000, 'Espera de cuadros');
         const { data } = await withDeadline(() => session.send('Page.captureScreenshot', {
           format: 'jpeg', quality: 86, optimizeForSpeed: true,
         }), 60_000, 'Captura del compositor');
-        await writeFile(join(output, filename), Buffer.from(data, 'base64'));
+          await writeFile(join(output, filename), Buffer.from(data, 'base64'));
+        }
         const navigation = await sampleNavigation(page, session, viewport, mobile);
-        results.push({ device, revision, viewport, filename, readyMs, ...state, navigation });
+        results.push({ scene, device, revision, pass, viewport, filename, readyMs, ...state, navigation });
+      } catch (error) {
+        const provider = await withDeadline(() => page.evaluate(() => {
+          const data = document.querySelector('.premium-diagnostics')?.dataset;
+          return { vector: data?.vector, dem: data?.dem, source: data?.source, buildings: data?.buildings };
+        }), 5_000, 'Estado de proveedores').catch(() => null);
+        results.push({ scene, device, revision, pass, error: error.name, provider });
+        console.error(`${scene} · ${device} · ${revision} · pasada ${pass} · ${error.name}`);
+        process.exitCode = 1;
       } finally {
         await page.context().close();
       }
@@ -132,7 +163,7 @@ try {
   }
 } finally {
   await writeFile(join(output, 'rendimiento.json'), JSON.stringify({
-    chromium: browser.version(), renderer: 'SwiftShader', geojsonSha256: referenceHash, results,
+    chromium: browser.version(), renderer: graphics, softwareRequested: software, geojsonSha256: referenceHash, results,
   }, null, 2));
   await browser.close();
 }

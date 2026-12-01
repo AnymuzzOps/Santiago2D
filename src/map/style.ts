@@ -42,7 +42,7 @@ export function createSantiagoGameStyle(
         id: 'background-paper',
         type: 'background',
         paint: {
-          'background-color': '#e0dbcd',
+          'background-color': '#d5cec0',
         },
       },
       {
@@ -51,24 +51,33 @@ export function createSantiagoGameStyle(
         source: 'santiago',
         'source-layer': 'water',
         paint: {
-          'fill-color': '#6c9290',
-          'fill-outline-color': '#576f66',
+          'fill-color': '#678080',
+          'fill-outline-color': '#556968',
         },
       },
       {
         id: 'river-line', type: 'line', source: 'santiago', 'source-layer': 'waterway',
         filter: ['all', ['==', ['get', 'class'], 'river'], ['!=', ['get', 'brunnel'], 'tunnel']],
-        paint: { 'line-color': '#6c9290', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 1.8, 18, 3.5] },
+        paint: { 'line-color': '#678080', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 1.8, 18, 3.5] },
+      },
+      {
+        id: 'river-channel-light', type: 'line', source: 'santiago', 'source-layer': 'waterway', minzoom: 14,
+        filter: ['all', ['==', ['get', 'class'], 'river'], ['!=', ['get', 'brunnel'], 'tunnel']],
+        paint: {
+          'line-color': '#a0aaa2',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 18, 1.5],
+          'line-opacity': 0.45,
+        },
       },
       {
         id: 'woodland', type: 'fill', source: 'santiago', 'source-layer': 'landcover',
         filter: ['any', ['==', ['get', 'class'], 'wood'], ['==', ['get', 'subclass'], 'forest']],
-        paint: { 'fill-color': '#909c78', 'fill-opacity': 0.72 },
+        paint: { 'fill-color': '#738366', 'fill-opacity': 0.72 },
       },
       {
         id: 'scrubland', type: 'fill', source: 'santiago', 'source-layer': 'landcover',
         filter: ['==', ['get', 'subclass'], 'scrub'],
-        paint: { 'fill-color': '#b1ae88', 'fill-opacity': 0.6 },
+        paint: { 'fill-color': '#a5a181', 'fill-opacity': 0.6 },
       },
       {
         id: 'parks-game-green',
@@ -76,8 +85,8 @@ export function createSantiagoGameStyle(
         source: 'santiago',
         'source-layer': 'park',
         paint: {
-          'fill-color': '#a4af8a',
-          'fill-outline-color': '#858f74',
+          'fill-color': '#8b9b73',
+          'fill-outline-color': '#738366',
         },
       },
       {
@@ -96,7 +105,7 @@ export function createSantiagoGameStyle(
         minzoom: 15,
         filter: ['all', ['==', ['get', 'class'], 'path'], ['!=', ['get', 'brunnel'], 'tunnel']],
         paint: {
-          'line-color': '#b9ad96',
+          'line-color': '#c3b295',
           'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.9, 18, 3.0],
           'line-opacity': 0.85,
         },
@@ -112,7 +121,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#a69986',
+          'line-color': '#bbb0a0',
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.42, 15, 0.72],
           'line-width': [
             'interpolate',
@@ -138,7 +147,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#f4ebd8',
+          'line-color': '#8e8982',
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.55, 15, 0.82],
           'line-width': [
             'interpolate',
@@ -164,7 +173,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#8c7e6a',
+          'line-color': '#b7aa95',
           'line-width': [
             'interpolate',
             ['linear'],
@@ -189,7 +198,7 @@ export function createSantiagoGameStyle(
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#f2d799',
+          'line-color': '#7e7c78',
           'line-width': [
             'interpolate',
             ['linear'],
@@ -229,7 +238,7 @@ export function createSantiagoGameStyle(
       {
         id: 'bridge-deck', type: 'line', source: 'santiago', 'source-layer': 'transportation',
         filter: ['==', ['get', 'brunnel'], 'bridge'],
-        paint: { 'line-color': '#f2e1c2', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.2, 18, 10] },
+        paint: { 'line-color': '#8b8883', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.2, 18, 10] },
       },
       {
         id: 'place-labels',
@@ -245,7 +254,7 @@ export function createSantiagoGameStyle(
           'text-anchor': 'center',
         },
         paint: {
-          'text-color': '#8c7e6a',
+          'text-color': '#b7aa95',
           'text-halo-color': '#f5ebd8',
           'text-halo-width': 2,
           'text-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.08, 13, 0.34, 16, 0.58],

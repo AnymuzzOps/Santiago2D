@@ -18,7 +18,12 @@ test('registered trees and planted trees are differentiated and geometry has clo
   ];
   assert.deepEqual(registeredTrees({ features }), [point]);
   const geometry = treeGeometry(point, 'registrado');
-  assert.equal(geometry.length, 3);
+  assert.equal(geometry.filter(({ properties }) => properties.part === 'copa').length, 3);
+  const crowns = geometry.filter(({ properties }) => properties.part === 'copa');
+  for (let i = 1; i < crowns.length; i++) {
+    assert.equal(crowns[i - 1].properties.height, crowns[i].properties.base);
+  }
+  assert.equal(treeGeometry(point, 'procedural')[0].properties.origin, 'procedural');
   for (const feature of geometry) {
     const [ring] = feature.geometry.coordinates;
     assert.deepEqual(ring[0], ring.at(-1));

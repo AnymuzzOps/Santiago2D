@@ -1,7 +1,7 @@
 import { MercatorCoordinate, type CustomLayerInterface, type ExpressionSpecification, type Map as MapLibreMap } from 'maplibre-gl';
 import {
-  AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Camera, DataTexture, DirectionalLight, DoubleSide,
-  Group, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, Object3D, Scene, SRGBColorSpace, Texture, WebGLRenderer,
+  BoxGeometry, BufferAttribute, BufferGeometry, Camera, DataTexture, DirectionalLight, DoubleSide,
+  Group, HemisphereLight, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, Object3D, Scene, SRGBColorSpace, Texture, WebGLRenderer,
 } from 'three';
 import { sunAzimuth, type Quality } from '../terrain';
 import { canUsePremium, installPremiumSource, removePremiumSource, showPremium } from '../premium/source';
@@ -359,10 +359,10 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       map = instance;
       renderer = new WebGLRenderer({ context: gl as WebGL2RenderingContext, canvas: map.getCanvas() });
       renderer.autoClear = false;
-      const sunlight = new DirectionalLight('#fff0d9', 2.3);
+      const sunlight = new DirectionalLight('#fff2df', 2.8);
       const azimuth = sunAzimuth * Math.PI / 180;
       sunlight.position.set(Math.sin(azimuth) * 30, 34, -Math.cos(azimuth) * 30);
-      scene.add(sunlight, new AmbientLight('#d8e5ed', 1.25));
+      scene.add(sunlight, new HemisphereLight('#dce9f3', '#9b8474', 1.52));
       try {
         worker = new Worker(new URL('./geometry.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = ({ data }: MessageEvent<Reply>) => {

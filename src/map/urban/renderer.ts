@@ -1,22 +1,41 @@
 import { MercatorCoordinate, type CustomLayerInterface, type ExpressionSpecification, type Map as MapLibreMap } from 'maplibre-gl';
 import {
   AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Camera, DataTexture, DirectionalLight, DoubleSide,
-  Group, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, Object3D, Scene, SRGBColorSpace, WebGLRenderer,
+  Group, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, Object3D, Scene, SRGBColorSpace, Texture, WebGLRenderer,
 } from 'three';
 import { sunAzimuth, type Quality } from '../terrain';
+import { canUsePremium, installPremiumSource, removePremiumSource, showPremium } from '../premium/source';
+import { premiumLayers, premiumSource, validatePremiumData, vectorLayers, type PremiumData } from '../premium/district';
+import { landmarkMatches, readLandmarks, type Landmark } from '../premium/landmarks';
 import { ChunkCache } from './cache';
 import { chooseLod, chunkKey, groundFootprint, origin, pilot, projectLocal, readFootprint, type Building, type Footprint, type Lod } from './footprints';
 import { atlasSize, makeAtlas } from './materials';
 import type { MeshChunk } from './mesh';
 
 export const urbanLayerId = 'santiago-urban-detail';
-const replacedLayers = ['buildings-simplified', 'diorama-buildings-volume'];
+const allBuildingLayers = [...vectorLayers, ...premiumLayers];
 const budgets = { baja: 110, media: 220, alta: 300 };
 const chunkLimit = 12;
 const root = MercatorCoordinate.fromLngLat(origin);
 const scale = root.meterInMercatorCoordinateUnits();
 const transform = new Matrix4().set(scale, 0, 0, root.x, 0, 0, scale, root.y, 0, scale, 0, 0, 0, 0, 0, 1);
 const attributesUrl = import.meta.env.VITE_URBAN_ATTRIBUTES_URL?.trim();
+const premiumUrl = import.meta.env.VITE_PREMIUM_BUILDINGS_URL?.trim();
+const landmarksUrl = import.meta.env.VITE_PREMIUM_LANDMARKS_URL?.trim();
+
+function disposeAsset(group: Group) {
+  const resources = new Set<{ dispose(): void }>();
+  group.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    resources.add(object.geometry);
+    if (object instanceof InstancedMesh) resources.add(object);
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      resources.add(material);
+      for (const value of Object.values(material)) if (value instanceof Texture) resources.add(value);
+    }
+  });
+  resources.forEach((resource) => resource.dispose());
+}
 
 type Request = { key: string; buildings: Building[]; lod: Exclude<Lod, 0> };
 type Rendered = { group: Group; ids: number[]; bytes: number; millis: number };
@@ -51,6 +70,12 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   const pending = new Set<string>();
   const failed = new Set<string>();
   let desired = new Map<string, Request>();
+  let premiumData: PremiumData | undefined;
+  let usingPremium = false;
+  let landmarks: Landmark[] = [];
+  const models = new Map<Landmark, Group | null>();
+  let selectedLandmarks = new Map<Landmark, { center: [number, number]; ground: number }>();
+  const displayedLandmarks = new Set<Landmark>();
   let supplemental: Record<string, Record<string, unknown>> = {};
   let map: MapLibreMap;
   let renderer: WebGLRenderer;
@@ -58,7 +83,9 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   let disposed = false;
   let lod: Lod = 0;
   let timer = 0;
+  let reconcileTimer = 0;
   let signature = '';
+  let landmarkSignature = '';
   let lastMetric = 0;
   let firstBuild = 0;
   let loadStart = 0;
@@ -93,19 +120,77 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
 
   function publishReplacement() {
     if (!map.getStyle()) return;
-    const ids = [...new Set([...active.values()].flatMap(({ entry }) => entry.ids))].sort((a, b) => a - b);
-    const next = ids.join(',');
+    const ids = [...new Set([
+      ...[...active.values()].flatMap(({ entry }) => entry.ids),
+      ...[...displayedLandmarks].map(({ id }) => id),
+    ])].sort((a, b) => a - b);
+    const next = `${usingPremium}:${ids.join(',')}`;
+    const target = new Set<string>(usingPremium ? premiumLayers : vectorLayers);
     const filter: ExpressionSpecification | null = ids.length ? ['!', ['in', ['id'], ['literal', ids]]] : null;
-    let changed = false;
-    for (const id of replacedLayers) {
+    for (const id of allBuildingLayers) {
       if (!map.getLayer(id)) continue;
-      if (next !== signature || (ids.length && !map.getFilter(id))) {
-        map.setFilter(id, filter);
-        changed = true;
-      }
+      const current = map.getFilter(id);
+      if (target.has(id)) {
+        if (next !== signature || (ids.length && !current)) map.setFilter(id, filter);
+      } else if (current) map.setFilter(id, null);
     }
     signature = next;
-    if (changed) map.triggerRepaint();
+    const labels = [...displayedLandmarks].map(({ name, approximate, license }) => ({ name, approximate, license }));
+    const labelSignature = JSON.stringify(labels);
+    if (landmarkSignature !== labelSignature) {
+      landmarkSignature = labelSignature;
+      map.getContainer().dispatchEvent(new CustomEvent('santiago-urban-landmarks', { detail: labels }));
+    }
+  }
+
+  function clearDetail() {
+    desired.clear();
+    selectedLandmarks.clear();
+    for (const { entry } of active.values()) scene.remove(entry.group);
+    active.clear();
+    for (const landmark of displayedLandmarks) scene.remove(models.get(landmark)!);
+    displayedLandmarks.clear();
+    publishReplacement();
+  }
+
+  function updateSource(use: boolean) {
+    if (usingPremium === use) return;
+    clearDetail();
+    usingPremium = use;
+    showPremium(map, use);
+  }
+
+  function reconcileLandmarks() {
+    const proceduralIds = new Set([...active.values()].flatMap(({ entry }) => entry.ids));
+    for (const landmark of displayedLandmarks) {
+      if (selectedLandmarks.has(landmark) && !proceduralIds.has(landmark.id)) continue;
+      scene.remove(models.get(landmark)!);
+      displayedLandmarks.delete(landmark);
+    }
+    for (const [landmark, { center, ground }] of selectedLandmarks) {
+      const model = models.get(landmark);
+      if (!model || proceduralIds.has(landmark.id)) continue;
+      model.position.set(center[0], ground, center[1]);
+      if (!displayedLandmarks.has(landmark)) {
+        scene.add(model);
+        displayedLandmarks.add(landmark);
+      }
+    }
+  }
+
+  function loadLandmark(landmark: Landmark) {
+    if (models.has(landmark)) return;
+    models.set(landmark, null);
+    void import('three/addons/loaders/GLTFLoader.js')
+      .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(landmark.model))
+      .then(({ scene: asset }) => {
+        if (disposed) { disposeAsset(asset); return; }
+        const model = new Group();
+        asset.rotation.y = -landmark.bearing * Math.PI / 180;
+        model.add(asset);
+        models.set(landmark, model);
+        schedule();
+      }).catch(() => {});
   }
 
   function reconcile() {
@@ -124,6 +209,7 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       active.set(cell, { key: request.key, entry });
       scene.add(entry.group);
     }
+    reconcileLandmarks();
     publishReplacement();
     for (const { key, buildings, lod } of desired.values()) {
       if (!worker || pending.size >= 2) break;
@@ -141,15 +227,20 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     const view = map.getBounds();
     if (!lod || !worker || view.getWest() > pilot.east || view.getEast() < pilot.west
       || view.getSouth() > pilot.north || view.getNorth() < pilot.south || !map.getSource('santiago')) {
-      desired.clear();
-      reconcile();
+      updateSource(false);
+      clearDetail();
       return;
     }
 
+    if (premiumData && !map.getSource(premiumSource)) installPremiumSource(map, premiumData);
+    updateSource(Boolean(premiumData && canUsePremium(map, premiumData, usingPremium)));
+    const candidates = usingPremium ? premiumData!.features
+      : map.querySourceFeatures('santiago', { sourceLayer: 'building' }) as Footprint[];
     const index = new Map<number, NonNullable<ReturnType<typeof readFootprint>>>();
-    for (const candidate of map.querySourceFeatures('santiago', { sourceLayer: 'building' })) {
+    const sourceFootprints = new Map<number, Footprint>();
+    for (const candidate of candidates) {
       if (typeof candidate.id !== 'number' || index.has(candidate.id)) continue;
-      const entry = readFootprint(candidate as Footprint, supplemental[candidate.id], 14);
+      const entry = readFootprint(candidate, usingPremium ? undefined : supplemental[candidate.id], usingPremium ? undefined : 14);
       if (!entry) continue;
       const [lng, lat] = entry.center;
       if (lng < pilot.west || lng > pilot.east || lat < pilot.south || lat > pilot.north || !view.contains(entry.center)) continue;
@@ -157,6 +248,7 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       const canvas = map.getCanvas();
       if (point.x < -70 || point.y < -70 || point.x > canvas.clientWidth + 70 || point.y > canvas.clientHeight + 70) continue;
       index.set(candidate.id, entry);
+      sourceFootprints.set(candidate.id, candidate);
     }
 
     const center = map.getCenter();
@@ -164,13 +256,25 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     const selected = [...index.values()].sort((a, b) => distance(a.center) - distance(b.center) || a.building.id - b.building.id);
     const cells = new Map<string, Building[]>();
     let count = 0;
+    selectedLandmarks = new Map();
+    const byId = new Map(landmarks.filter(({ source }) => source === (usingPremium ? 'osm' : 'vector')).map((entry) => [entry.id, entry]));
     const terrain = Boolean(map.getTerrain());
     for (const entry of selected) {
-      const cell = chunkKey(projectLocal(entry.center));
+      const position = projectLocal(entry.center);
+      const cell = chunkKey(position);
       if (cells.size >= chunkLimit && !cells.has(cell)) continue;
       const building = terrain ? groundFootprint(entry, (point) => map.queryTerrainElevation(point)) : entry.building;
       // During DEM streaming the map retains the cartographic extrusion until data exists.
       if (terrain && building.ground === 0) continue;
+      const landmark = lod >= 2 ? byId.get(building.id) : undefined;
+      if (landmark && landmarkMatches(landmark, sourceFootprints.get(building.id)!, usingPremium ? 'osm' : 'vector')) {
+        loadLandmark(landmark);
+        if (models.get(landmark)) {
+          selectedLandmarks.set(landmark, { center: projectLocal(landmark.anchor), ground: building.ground + building.bottom });
+          if (++count === budgets[quality]) break;
+          continue;
+        }
+      }
       const list = cells.get(cell) ?? [];
       list.push(building);
       cells.set(cell, list);
@@ -179,7 +283,7 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     const next = new Map<string, Request>();
     for (const [cell, buildings] of cells) {
       const geometrySignature = buildings.map((b) => [b.id, b.ground, b.foundation, b.height, b.roof, b.family, b.color, b.facade, b.roofMaterial, b.rise, b.orientation, b.bottom, b.floors]);
-      const key = `${cell}:${lod}:${JSON.stringify(geometrySignature)}`;
+      const key = `${usingPremium ? "osm" : "vector"}:${cell}:${lod}:${JSON.stringify(geometrySignature)}`;
       next.set(cell, { key, buildings, lod });
     }
     desired = next;
@@ -193,8 +297,22 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   }
 
   const handleCoverage = (event: { sourceId?: string; tile?: unknown }) => {
-    if (event.tile && (event.sourceId === 'santiago' || event.sourceId === 'santiago-dem')) schedule();
+    if (event.sourceId === premiumSource || (event.tile && (event.sourceId === 'santiago' || event.sourceId === 'santiago-dem'))) schedule();
   };
+
+  function leavePremiumOutsideCoverage() {
+    if (usingPremium && premiumData && !canUsePremium(map, premiumData, true)) {
+      updateSource(false);
+      schedule();
+    }
+  }
+
+  async function loadJson(url: string) {
+    const response = await fetch(url, { signal: workerController.signal });
+    if (!response.ok || Number(response.headers.get('content-length')) > 12_000_000) return;
+    const text = await response.text();
+    if (text.length <= 12_000_000) return JSON.parse(text);
+  }
 
   return {
     id: urbanLayerId,
@@ -219,35 +337,52 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
             pinned.add(data.key);
             cache.put(data.key, install(data.mesh), pinned);
           } else if (!data.mesh?.ids.length) failed.add(data.key);
-          reconcile();
+          if (!reconcileTimer) reconcileTimer = window.setTimeout(() => {
+            reconcileTimer = 0;
+            if (!disposed && map.getStyle()) reconcile();
+          }, 48);
         };
         worker.onerror = () => {
           worker?.terminate();
           worker = undefined;
-          desired.clear();
-          reconcile();
+          updateSource(false);
+          clearDetail();
         };
       } catch {
         return;
       }
       loadStart = performance.now();
       map.on('moveend', schedule);
+      map.on('move', leavePremiumOutsideCoverage);
       map.on('terrain', schedule);
       map.on('sourcedata', handleCoverage);
       if (attributesUrl) {
-        void fetch(attributesUrl, { signal: workerController.signal })
-          .then((response) => response.ok ? response.json() : null)
-          .then((data) => {
-            if (!disposed && data && typeof data === 'object' && !Array.isArray(data)) {
-              supplemental = data;
-              schedule();
-            }
-          }).catch(() => {});
+        void loadJson(attributesUrl).then((data) => {
+          if (!disposed && data && typeof data === 'object' && !Array.isArray(data)) {
+            supplemental = data;
+            schedule();
+          }
+        }).catch(() => {});
+      }
+      if (premiumUrl) {
+        void loadJson(premiumUrl).then((data) => {
+          if (disposed) return;
+          premiumData = validatePremiumData(data);
+          schedule();
+        }).catch(() => {});
+      }
+      if (landmarksUrl) {
+        const url = new URL(landmarksUrl, document.baseURI);
+        void loadJson(url.href).then((data) => {
+          if (disposed) return;
+          landmarks = readLandmarks(data, url.href);
+          schedule();
+        }).catch(() => {});
       }
       schedule();
     },
     render(_gl, input) {
-      if (!active.size) return;
+      if (!active.size && !displayedLandmarks.size) return;
       camera.projectionMatrix.fromArray(input.defaultProjectionData.mainMatrix).multiply(transform);
       renderer.resetState();
       renderer.render(scene, camera);
@@ -255,7 +390,9 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       if (now - lastMetric > 500) {
         lastMetric = now;
         map.getContainer().dispatchEvent(new CustomEvent('santiago-urban-metrics', { detail: {
-          lod, buildings: new Set([...active.values()].flatMap(({ entry }) => entry.ids)).size,
+          lod, buildings: new Set([...active.values()].flatMap(({ entry }) => entry.ids)).size + displayedLandmarks.size,
+          footprintSource: usingPremium ? 'osm' : 'vector',
+          landmarkModels: [...displayedLandmarks].map(({ name, approximate, license, reference }) => ({ name, approximate, license, reference })),
           drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
           activeBytes: atlasSize * atlasSize * 8 + [...active.values()].reduce((n, { entry }) => n + entry.bytes, 0),
           generationMs: [...active.values()].reduce((n, { entry }) => n + entry.millis, 0),
@@ -266,13 +403,16 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     onRemove() {
       disposed = true;
       window.clearTimeout(timer);
+      window.clearTimeout(reconcileTimer);
       workerController.abort();
       worker?.terminate();
       map.off('moveend', schedule);
+      map.off('move', leavePremiumOutsideCoverage);
       map.off('terrain', schedule);
       map.off('sourcedata', handleCoverage);
-      active.clear();
-      publishReplacement();
+      clearDetail();
+      removePremiumSource(map);
+      for (const model of models.values()) if (model) disposeAsset(model);
       cache.clear();
       cube.dispose();
       atlas.dispose();

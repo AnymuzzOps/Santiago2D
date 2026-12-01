@@ -13,7 +13,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--scale", type=float, default=370)
+    parser.add_argument("--scale", type=float, default=370, help="orthographic meters per 512px tile")
+    parser.add_argument("--grid", type=int, choices=range(1, 5), default=1)
+    parser.add_argument("--margin", type=int, choices=range(0, 65), default=0)
+    parser.add_argument("--samples", type=int, choices=range(1, 129), default=24)
     parser.add_argument("--center", type=float, nargs=2, metavar=("EAST", "SOUTH"))
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     if args.scale <= 0:
@@ -36,7 +39,9 @@ def main():
     offset = Vector((150, -240, 330))
     camera_rotation = (-offset).to_track_quat("-Z", "Y")
     view = camera_rotation.inverted()
-    half = args.scale / 2
+    resolution = args.grid * 512 + 2 * args.margin
+    scale = args.scale * resolution / 512
+    half = scale / 2
     visible = 0
     for chunk in chunks:
         bounds = chunk["bounds"]
@@ -58,7 +63,7 @@ def main():
     bpy.ops.object.camera_add(location=target + offset)
     camera = bpy.context.object
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = args.scale
+    camera.data.ortho_scale = scale
     camera.rotation_euler = camera_rotation.to_euler()
     scene.camera = camera
 
@@ -75,11 +80,11 @@ def main():
 
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 24
+    scene.cycles.samples = args.samples
     scene.cycles.use_denoising = False
-    scene.render.resolution_x = scene.render.resolution_y = 512
+    scene.render.resolution_x = scene.render.resolution_y = resolution
     scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = "WEBP"
+    scene.render.image_settings.file_format = "PNG" if args.output.suffix.lower() == ".png" else "WEBP"
     scene.render.image_settings.quality = 90
     scene.render.filepath = str(args.output.resolve())
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -90,10 +95,14 @@ def main():
         "origin": manifest["origin"],
         "axes": manifest["axes"],
         "center": [x, -y],
-        "orthographic_scale_m": args.scale,
+        "projection": "local-orthographic",
+        "orthographic_scale_m": scale,
+        "meters_per_pixel": args.scale / 512,
+        "grid": args.grid,
+        "margin": args.margin,
         "view_matrix_blender": [list(row) for row in camera.matrix_world.inverted()],
-        "width": 512,
-        "height": 512,
+        "width": resolution,
+        "height": resolution,
         "provenance": manifest["provenance"],
     }
     args.output.with_suffix(".json").write_text(json.dumps(frame, indent=2))

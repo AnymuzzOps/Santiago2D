@@ -82,7 +82,8 @@ export function buildChunk(buildings: Building[], lod: Exclude<Lod, 0>): MeshChu
             const left = point(u, v), right = point((bay + 1) / bays, v);
             const upperLeft = point(u, (floor + 1) / floors), upperRight = point((bay + 1) / bays, (floor + 1) / floors);
             const entry = ringIndex === 0 && edge === 0 && bay === 0 && floor === 0 && length > 3;
-            const panel = lod === 1 || length < 1.8 ? 0 : entry ? 10 : family.facade;
+            const alternate = family.facade < 6 && Math.abs(Math.imul(building.id, 31) + edge * 17 + bay * 7) % 5 < 2;
+            const panel = lod === 1 || length < 1.8 ? 0 : entry ? 10 : family.facade + (alternate ? 10 : 0);
             color.set(wall).multiplyScalar(floor === 0 && lod > 1 ? 0.86 : 1);
             triangle(left, upperLeft, upperRight, color, panel, [[0,0],[0,1],[1,1]]);
             triangle(left, upperRight, right, color, panel, [[0,0],[1,1],[1,0]]);

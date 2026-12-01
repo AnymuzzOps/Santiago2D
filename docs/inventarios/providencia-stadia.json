@@ -1,0 +1,30 @@
+{
+  "checkedAt": "2026-11-30T23:53:56.568Z",
+  "district": {
+    "west": -70.614,
+    "south": -33.427,
+    "east": -70.596,
+    "north": -33.412
+  },
+  "z": 14,
+  "source": "tiles.stadiamaps.com",
+  "state": "incompleto",
+  "tiles": [],
+  "errors": [
+    {
+      "stage": "tilejson",
+      "failure": "curl 22"
+    }
+  ],
+  "attributes": {},
+  "declaredBuildingFields": null,
+  "observations": null,
+  "observationsWithoutId": null,
+  "likelyClippedObservations": null,
+  "likelyClippedWithoutId": null,
+  "uniqueNumericIds": null,
+  "eligibleNumericIds": null,
+  "eligiblePercentOfIdentified": null,
+  "duplicateIdObservations": null,
+  "heightProvenanceOfEligible": {}
+}

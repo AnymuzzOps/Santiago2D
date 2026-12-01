@@ -32,16 +32,20 @@ export function makeAtlas(surfaceProperties = false) {
     const grain = ((Math.imul(x + 11, 22777) ^ Math.imul(y + 37, 15901)) >>> 3) % 17;
     let shade = 222 + grain;
     let glazed = false;
-    if (slot >= 1 && slot <= 6) {
-      const half = [0, 0.24, 0.33, 0.38, 0.46, 0.23, 0.28][slot];
-      const sill = slot === 3 ? 0.12 : 0.25;
-      const lintel = slot === 5 ? 0.86 : 0.78;
+    const facadeSlot = slot >= 11 && slot <= 15 ? slot - 10 : slot;
+    const alternate = slot >= 11;
+    if (facadeSlot >= 1 && facadeSlot <= 6) {
+      const half = [0, 0.24, 0.33, 0.38, 0.46, 0.23, 0.28][facadeSlot] * (alternate ? 0.8 : 1);
+      const sill = facadeSlot === 3 ? 0.12 : alternate ? 0.29 : 0.24;
+      const lintel = facadeSlot === 5 ? 0.86 : alternate ? 0.82 : 0.76;
       if (Math.abs(u - 0.5) < half && v > sill && v < lintel) {
         glazed = Math.abs(u - 0.5) >= 0.025 && v >= sill + 0.04;
         shade = Math.abs(u - 0.5) < 0.025 || v < sill + 0.04 ? 119 : 61 + Math.round(v * 36) + grain;
-        if (slot === 4 && u + v > 1.28) shade += 33;
+        if (facadeSlot === 4 && u + v > 1.28) shade += 33;
       }
-      if (v < 0.05) shade -= 27;
+      if (v < 0.055) shade -= 27;
+      if (alternate && (u < 0.08 || u > 0.92)) shade -= 20;
+      if (facadeSlot === 1 && alternate && v > lintel + 0.06 && v * 13 % 1 < 0.18) shade -= 31;
     }
     if (slot === 7 && (v * 10 % 1 < 0.14 || (u * 8 + Math.floor(v * 10) * 0.5) % 1 < 0.06)) shade -= 34;
     if (slot === 8 && u * 15 % 1 < 0.12) shade -= 36;

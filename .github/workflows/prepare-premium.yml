@@ -2,9 +2,19 @@ name: Prepare Premium District
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_artifact_id:
+        description: ID de un artifact de este repositorio (vacío para ingesta nueva)
+        required: false
+        type: string
+      expected_geojson_sha256:
+        description: SHA-256 del GeoJSON (obligatorio al reutilizar)
+        required: false
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: prepare-premium-district
@@ -25,14 +35,25 @@ jobs:
           npm ci
           npm test
       - name: Install Osmium
+        if: inputs.reuse_artifact_id == ''
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y osmium-tool=1.16.0-1build1
       - name: Prepare real OSM extract
+        if: inputs.reuse_artifact_id == ''
         run: bash scripts/prepare-providencia.sh premium-artifact
+      - name: Reuse and verify existing OSM artifact
+        if: inputs.reuse_artifact_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREMIUM_ARTIFACT_ID: ${{ inputs.reuse_artifact_id }}
+          PREMIUM_EXPECTED_SHA256: ${{ inputs.expected_geojson_sha256 }}
+        run: bash scripts/reuse-providencia-artifact.sh premium-artifact
       - name: Audit real Stadia vector tiles
         env:
           SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
+        id: stadia
+        continue-on-error: true
         run: node --experimental-strip-types scripts/audit-premium.mjs premium-artifact/stadia.json
       - name: Install pinned Playwright Chromium build
         run: npx --no-install playwright install --with-deps chromium
@@ -55,6 +76,12 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1             http://127.0.0.1:4173/Santiago2D/ -o /dev/null
           node --experimental-strip-types scripts/validate-providencia-browser.mjs             http://127.0.0.1:4173/Santiago2D/ premium-artifact/public/premium/r1 premium-artifact/captures
+      - name: Require independent Stadia audit
+        if: always() && steps.stadia.outcome == 'failure'
+        run: |
+          rm -f premium-artifact/public/premium/r1/validation.json
+          echo '::error::La auditoría Stadia falló. Revisa stadia.json y las comprobaciones del navegador.'
+          exit 1
       - name: Publish review artifacts
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,96 +1,202 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { containsBounds } from '../src/map/premium/district.ts';
 import { checkPremiumRelease } from './check-premium-release.mjs';
+import { authorizeStadiaRequest, requestLocation, safeError } from './providencia-browser-support.mjs';
 
 const [base, release, output] = process.argv.slice(2);
 const expected = checkPremiumRelease(release);
+const marker = join(release, 'validation.json');
+const key = process.env.SANTIAGO_STADIA_KEY ?? '';
 const devices = {};
 const report = { schemaVersion: 1, geojsonSha256: expected.sha256, renderer: 'Chromium SwiftShader', devices };
 const errors = [];
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-});
+await rm(marker, { force: true });
+
+const recordError = (device, stage, error) => {
+  const result = { device, stage, ...safeError(error, key) };
+  errors.push(result);
+  console.error(`${device} · ${stage}: ${result.name} · ${result.message.split('\n')[0]}`);
+};
+
+async function snapshot(page) {
+  return page.evaluate(() => {
+    const panel = document.querySelector('.premium-diagnostics');
+    return { panel: panel ? { ...panel.dataset } : null, text: panel?.innerText,
+      view: window.lastMapView ?? null, metrics: window.lastUrbanMetrics ?? null };
+  });
+}
+
+async function capture(page, cdp, filename, hidePanel = false) {
+  const path = join(output, filename);
+  try {
+    if (hidePanel) await page.locator('.premium-diagnostics').evaluate((element) => {
+      element.style.visibility = 'hidden';
+    }, undefined, { timeout: 3000 });
+    // Read the compositor directly. This avoids Playwright's font and animation waits.
+    let timer;
+    try {
+      const { data } = await Promise.race([
+        cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, fromSurface: true }),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Tiempo de espera del compositor')), 12000); }),
+      ]);
+      await writeFile(path, Buffer.from(data, 'base64'));
+    } finally { clearTimeout(timer); }
+  } catch {
+    await page.screenshot({ path, type: 'jpeg', quality: 88, timeout: 12000, animations: 'disabled' });
+  } finally {
+    if (hidePanel) await page.locator('.premium-diagnostics').evaluate((element) => {
+      element.style.visibility = '';
+    }, undefined, { timeout: 3000 }).catch(() => {});
+  }
+  return filename;
+}
+
+let browser;
 try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
   for (const device of ['desktop', 'mobile']) {
     const mobile = device === 'mobile';
     const page = await browser.newPage({
       viewport: mobile ? { width: 390, height: 844 } : { width: 1200, height: 800 },
       isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce',
     });
-    const result = devices[device] = {};
-    let stage = 'carga inicial';
-    try {
-      await page.addInitScript(() => {
-        window.addEventListener('santiago-urban-metrics', (event) => { window.lastUrbanMetrics = event.detail; }, true);
-      });
-      if (process.env.SANTIAGO_STADIA_KEY) {
-        await page.route('https://tiles.stadiamaps.com/**', (route) => {
-          const url = new URL(route.request().url());
-          url.searchParams.set('api_key', process.env.SANTIAGO_STADIA_KEY);
-          return route.continue({ url: url.href });
-        });
+    const cdp = await page.context().newCDPSession(page);
+    const result = devices[device] = { checks: {}, http: [], failedRequests: [], console: [], captures: [] };
+    const add = (target, entry) => { if (target.length < 250) target.push(entry); };
+    page.on('console', (message) => {
+      if (['warning', 'error'].includes(message.type())) add(result.console, { type: message.type(), ...safeError(message.text(), key) });
+    });
+    page.on('pageerror', (error) => recordError(device, 'JavaScript', error));
+    page.on('response', (response) => {
+      const url = requestLocation(response.url());
+      if (/stadia|terrarium|buildings\.geojson|\.pbf|\.mvt|geometry\.worker/.test(url) || response.status() >= 400) {
+        add(result.http, { url, status: response.status() });
       }
-      page.on('pageerror', () => errors.push(`${device}: error JavaScript`));
+    });
+    page.on('requestfailed', (request) => add(result.failedRequests, {
+      url: requestLocation(request.url()), ...safeError(request.failure()?.errorText ?? 'Error de red', key),
+    }));
+    await page.addInitScript(() => {
+      window.addEventListener('santiago-view', (event) => { window.lastMapView = event.detail; }, true);
+      window.addEventListener('santiago-urban-metrics', (event) => { window.lastUrbanMetrics = event.detail; }, true);
+    });
+    if (key) await page.route('https://tiles.stadiamaps.com/**', (route) =>
+      route.continue({ url: authorizeStadiaRequest(route.request().url(), key) }));
+
+    const check = async (name, run) => {
+      try {
+        await run();
+        result.checks[name] = { ok: true };
+        return true;
+      } catch (error) {
+        recordError(device, name, error);
+        result.checks[name] = { ok: false, error: safeError(error, key) };
+        return false;
+      } finally {
+        result.checks[name].state = await snapshot(page).catch(() => null);
+      }
+    };
+    const save = async (label, hidePanel = false) => {
+      await check(`captura ${label}`, async () => {
+        result.captures.push(await capture(page, cdp, `${device}-${label}.jpg`, hidePanel));
+      });
+    };
+
+    try {
       const url = new URL(base);
       url.searchParams.set('diagnostico', 'premium');
       url.searchParams.set('camera', '-70.6048,-33.4191,16.65,55,-20');
       const started = performance.now();
-      const [response] = await Promise.all([
-        page.waitForResponse((candidate) => new URL(candidate.url()).pathname.endsWith('/premium-preview/buildings.geojson')),
-        page.goto(url.href, { timeout: 30_000 }),
+      await check('GeoJSON y hash', async () => {
+        const [response] = await Promise.all([
+          page.waitForResponse((candidate) => /\/premium(?:-preview|\/r1)\/buildings\.geojson$/.test(new URL(candidate.url()).pathname), { timeout: 30000 }),
+          page.goto(url.href, { timeout: 30000, waitUntil: 'domcontentloaded' }),
+        ]);
+        assert.ok(response.ok(), `Respuesta GeoJSON HTTP ${response.status()}`);
+        assert.equal(createHash('sha256').update(await response.body()).digest('hex'), expected.sha256, 'GeoJSON servido no coincide con el inventario');
+      });
+      // These checks do not mask one another when a provider fails.
+      await Promise.all([
+        check('cartografía Stadia', () => page.waitForFunction(() => document.querySelector('.premium-diagnostics')?.dataset.vector === 'activa', undefined, { timeout: 45000 })),
+        check('OSM y cobertura', async () => {
+          await page.waitForFunction((count) => {
+            const d = document.querySelector('.premium-diagnostics')?.dataset;
+            return d?.source === 'osm' && Number(d.footprints) === count && window.lastMapView?.bounds;
+          }, expected.buildings, { timeout: 45000 });
+          const { view } = await snapshot(page);
+          assert.ok(containsBounds(expected.inventory.coverage, view.bounds), 'El viewport excede la cobertura OSM');
+          assert.ok(Math.abs(view.zoom - 16.65) < 0.01 && Math.abs(view.pitch - 55) < 0.01,
+            'La cámara difiere de la pose de validación');
+        }),
+        check('detalle y exclusividad', async () => {
+          await page.waitForFunction(() => {
+            const d = document.querySelector('.premium-diagnostics')?.dataset;
+            return d?.source === 'osm' && d.exclusive === 'true' && Number(d.buildings) > 0
+              && window.lastUrbanMetrics?.footprintSource === 'osm' && window.lastUrbanMetrics?.lod > 0;
+          }, undefined, { timeout: 45000 });
+          const { panel, metrics } = await snapshot(page);
+          result.buildings = Number(panel.buildings);
+          result.exclusive = true;
+          result.loadMs = Math.round(performance.now() - started);
+          result.metrics = metrics;
+        }),
+        check('DEM', async () => {
+          await page.waitForFunction(() => document.querySelector('.premium-diagnostics')?.dataset.dem === 'activo', undefined, { timeout: 45000 });
+          result.dem = true;
+        }),
       ]);
-      assert.ok(response.ok(), 'Respuesta GeoJSON inválida');
-      assert.equal(createHash('sha256').update(await response.body()).digest('hex'), expected.sha256, 'GeoJSON servido no coincide con el inventario');
-      stage = 'OSM, detalle y DEM';
-      await page.waitForFunction((count) => {
-        const d = document.querySelector('.premium-diagnostics')?.dataset;
-        return d?.source === 'osm' && d.vector === 'activa' && d.exclusive === 'true'
-          && d.dem === 'activo' && Number(d.footprints) === count && Number(d.buildings) > 0
-          && window.lastUrbanMetrics?.footprintSource === 'osm';
-      }, expected.buildings, { timeout: 40_000 });
-      const panel = page.getByRole('complementary', { name: 'Diagnóstico premium' });
-      result.buildings = Number(await panel.getAttribute('data-buildings'));
-      result.exclusive = result.dem = true;
-      result.loadMs = Math.round(performance.now() - started);
-      result.metrics = await page.evaluate(() => window.lastUrbanMetrics);
-      await panel.evaluate((element) => { element.style.visibility = 'hidden'; });
-      await page.screenshot({ path: join(output, `${device}-detallada.jpg`), type: 'jpeg', quality: 88 });
-      stage = 'cartográfica';
-      await page.getByRole('combobox', { name: 'Representación' }).selectOption('cartografica');
-      await page.waitForFunction(() => {
-        const d = document.querySelector('.premium-diagnostics')?.dataset;
-        return d?.source === 'vector' && d.vector === 'activa' && d.buildings === '0';
+      await save('detallada', true);
+
+      const mode = page.getByRole('combobox', { name: 'Representación' });
+      await check('cartográfica', async () => {
+        await mode.selectOption('cartografica', { timeout: 10000 });
+        await page.waitForFunction(() => {
+          const d = document.querySelector('.premium-diagnostics')?.dataset;
+          return d?.source === 'vector' && d.vector === 'activa' && d.buildings === '0';
+        }, undefined, { timeout: 15000 });
+        result.cartography = true;
       });
-      result.cartography = true;
-      await page.screenshot({ path: join(output, `${device}-cartografica.jpg`), type: 'jpeg', quality: 88 });
-      stage = 'respaldo fuera del piloto';
-      await page.getByRole('combobox', { name: 'Representación' }).selectOption('detallada');
-      await page.waitForFunction(() => document.querySelector('.premium-diagnostics')?.dataset.source === 'osm');
-      await page.getByRole('combobox', { name: 'Perspectiva' }).selectOption('panoramic');
-      await page.waitForFunction(() => {
-        const d = document.querySelector('.premium-diagnostics')?.dataset;
-        return d?.source === 'vector' && d.vector === 'activa' && d.buildings === '0';
+      await save('cartografica', true);
+
+      await check('respaldo fuera del piloto', async () => {
+        await mode.selectOption('detallada', { timeout: 10000 });
+        await page.waitForFunction(() => document.querySelector('.premium-diagnostics')?.dataset.source === 'osm', undefined, { timeout: 20000 });
+        await page.getByRole('combobox', { name: 'Perspectiva' }).selectOption('panoramic', { timeout: 10000 });
+        await page.waitForFunction(() => {
+          const d = document.querySelector('.premium-diagnostics')?.dataset;
+          return d?.source === 'vector' && d.vector === 'activa' && d.buildings === '0'
+            && window.lastMapView?.zoom < 12;
+        }, undefined, { timeout: 15000 });
+        const { view } = await snapshot(page);
+        const [lng, lat] = view.center;
+        assert.ok(!containsBounds(expected.inventory.coverage, { west: lng, east: lng, south: lat, north: lat }),
+          'La cámara de respaldo todavía está dentro de la cobertura OSM');
+        result.fallback = true;
       });
-      result.fallback = true;
-    } catch {
-      errors.push(`${device}: validación incompleta durante ${stage}`);
     } finally {
+      if (Object.values(result.checks).some(({ ok }) => !ok) || errors.some((entry) => entry.device === device)) {
+        await save('diagnostico');
+      }
       await page.close();
     }
   }
+} catch (error) {
+  recordError('Chromium', 'ejecución', error);
 } finally {
-  await browser.close();
+  await browser?.close();
   await writeFile(join(output, 'browser.json'), JSON.stringify({ ...report, errors }, null, 2));
 }
 if (errors.length) {
-  console.error(errors.join('\n'));
   process.exitCode = 1;
 } else {
-  await writeFile(join(release, 'validation.json'), JSON.stringify(report, null, 2));
+  await writeFile(marker, JSON.stringify(report, null, 2));
   checkPremiumRelease(release, true);
 }

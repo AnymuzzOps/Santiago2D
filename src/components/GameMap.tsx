@@ -129,7 +129,9 @@ export function GameMap() {
         mapRef.current = map;
         const reportView = () => {
           const center = map.getCenter();
+          const bounds = map.getBounds();
           map.getContainer().dispatchEvent(new CustomEvent('santiago-view', { detail: {
+            bounds: { west: bounds.getWest(), south: bounds.getSouth(), east: bounds.getEast(), north: bounds.getNorth() },
             center: [center.lng, center.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(),
           } }));
         };

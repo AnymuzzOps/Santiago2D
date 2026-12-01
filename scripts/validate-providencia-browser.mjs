@@ -288,6 +288,11 @@ try {
 if (!report.functionalOk || !report.visualOk) {
   process.exitCode = 1;
 } else {
-  await writeFile(marker, JSON.stringify(report, null, 2));
-  checkPremiumRelease(release, true);
+  try {
+    await writeFile(marker, JSON.stringify(report, null, 2));
+    checkPremiumRelease(release, true);
+  } catch (error) {
+    await rm(marker, { force: true });
+    throw error;
+  }
 }

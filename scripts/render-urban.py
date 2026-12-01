@@ -2,11 +2,122 @@
 import argparse
 from itertools import product
 import json
+import math
 import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
+
+
+def add_environment(data, asset_path):
+    terrain = data["terrain"]
+    n = terrain["size"]
+    x0, z0, x1, z1 = terrain["bounds"]
+    heights = terrain["heights"]
+
+    def elevation(x, z):
+        col = min(n - 1, max(0, round((x - x0) / (x1 - x0) * (n - 1))))
+        row = min(n - 1, max(0, round((z - z0) / (z1 - z0) * (n - 1))))
+        return heights[row * n + col]
+
+    def material(name, color, roughness=0.9):
+        result = bpy.data.materials.new(name)
+        result.diffuse_color = (*color, 1)
+        result.use_nodes = True
+        shader = result.node_tree.nodes.get("Principled BSDF")
+        shader.inputs["Base Color"].default_value = (*color, 1)
+        shader.inputs["Roughness"].default_value = roughness
+        return result
+
+    def mesh(name, vertices, faces, style):
+        if not faces:
+            return
+        model = bpy.data.meshes.new(name)
+        model.from_pydata(vertices, [], faces)
+        model.update()
+        result = bpy.data.objects.new(name, model)
+        bpy.context.collection.objects.link(result)
+        model.materials.append(style)
+        return result
+
+    ground = material("Suelo sedimentario", (0.34, 0.29, 0.21))
+    lawn = material("Áreas verdes OSM", (0.13, 0.21, 0.065))
+    water = material("Agua OSM", (0.09, 0.17, 0.18), 0.37)
+    asphalt = material("Asphalt003 · CC0", (0.24, 0.22, 0.18))
+    paving = material("Vereda estimada", (0.54, 0.46, 0.34))
+    material_path = Path(__file__).resolve().parents[1] / "public/experimentos/materiales/asphalt-base.jpg"
+    image = asphalt.node_tree.nodes.new("ShaderNodeTexImage")
+    image.image = bpy.data.images.load(str(material_path))
+    asphalt.node_tree.links.new(image.outputs["Color"], asphalt.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    vertices = [(x0 + i * (x1 - x0) / (n - 1), -(z0 + j * (z1 - z0) / (n - 1)), heights[j * n + i])
+                for j in range(n) for i in range(n)]
+    faces = [(a, a + n, a + n + 1, a + 1) for j in range(n - 1) for i in range(n - 1)
+             for a in [j * n + i]]
+    mesh("DEM Terrarium", vertices, faces, ground)
+
+    def cover(name, polygons, style, offset):
+        points, faces = [], []
+        for polygon in polygons:
+            polygon = polygon[:-1]
+            first = len(points)
+            points.extend((x, -z, elevation(x, z) + offset) for x, z in polygon)
+            face = list(range(first, len(points)))
+            if len(face) >= 3:
+                faces.append(face)
+        mesh(name, points, faces, style)
+
+    cover("Parques y jardines", data["greens"], lawn, 0.16)
+    cover("Cauces", data["waters"], water, 0.22)
+    for paths in [False, True]:
+        vertices, faces = [], []
+        for road in data["roads"]:
+            if road["path"] != paths:
+                continue
+            for (x, z), (nx, nz) in zip(road["points"], road["points"][1:]):
+                dx, dz = nx - x, nz - z
+                length = math.hypot(dx, dz)
+                if length < 0.05:
+                    continue
+                if max(x, nx) < x0 or min(x, nx) > x1 or max(z, nz) < z0 or min(z, nz) > z1:
+                    continue
+                w = road["width"] / 2
+                across = [(x - dz * w / length, z + dx * w / length),
+                          (x + dz * w / length, z - dx * w / length),
+                          (nx + dz * w / length, nz - dx * w / length),
+                          (nx - dz * w / length, nz + dx * w / length)]
+                first = len(vertices)
+                vertices.extend((u, -v, elevation(u, v) + 0.27) for u, v in across)
+                faces.append(tuple(range(first, first + 4)))
+        streets = mesh("Sendas" if paths else "Calles", vertices, faces, paving if paths else asphalt)
+        if streets:
+            uv = streets.data.uv_layers.new(name="UV")
+            for loop in streets.data.loops:
+                x, y, _ = vertices[loop.vertex_index]
+                uv.data[loop.index].uv = (x / 6, y / 6)
+
+    # Export the shared ground once; A renders the same scene with baked lighting.
+    selected = [obj for obj in bpy.context.scene.objects if obj.type == "MESH" and obj.name in
+                {"DEM Terrarium", "Parques y jardines", "Cauces", "Sendas", "Calles"}]
+    for obj in bpy.context.selected_objects:
+        obj.select_set(False)
+    for obj in selected:
+        obj.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(asset_path), use_selection=True, export_format="GLB")
+    crown = material("Copas", (0.16, 0.27, 0.085))
+    tree_points = [(x, z) for x, z in data["trees"] if x0 <= x <= x1 and z0 <= z <= z1]
+    if tree_points:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
+        template = bpy.context.object
+        geometry = template.data
+        geometry.materials.append(crown)
+        bpy.data.objects.remove(template, do_unlink=True)
+        for i, (x, z) in enumerate(tree_points):
+            obj = bpy.data.objects.new(f"Árbol OSM {i}", geometry)
+            bpy.context.collection.objects.link(obj)
+            height = 4 + (i % 7) * 0.34
+            obj.location = (x, -z, elevation(x, z) + height * 0.69)
+            obj.scale = (height * 0.24, height * 0.21, height * 0.36)
 
 
 def main():
@@ -17,6 +128,8 @@ def main():
     parser.add_argument("--grid", type=int, choices=range(1, 5), default=1)
     parser.add_argument("--margin", type=int, choices=range(0, 65), default=0)
     parser.add_argument("--samples", type=int, choices=range(1, 129), default=24)
+    parser.add_argument("--environment", type=Path)
+    parser.add_argument("--environment-glb", type=Path)
     parser.add_argument("--center", type=float, nargs=2, metavar=("EAST", "SOUTH"))
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     if args.scale <= 0:
@@ -55,10 +168,16 @@ def main():
     if not visible:
         raise ValueError("No urban chunks intersect the selected frame")
 
-    bpy.ops.mesh.primitive_plane_add(size=max(6000, args.scale * 4), location=(x, y, -0.32))
-    ground = bpy.data.materials.new("Suelo neutro Santiago2D")
-    ground.diffuse_color = (0.56, 0.51, 0.42, 1)
-    bpy.context.object.data.materials.append(ground)
+    if args.environment:
+        environment = json.loads(args.environment.read_text())
+        add_environment(environment, (args.environment_glb or args.output.with_name("environment.glb")).resolve())
+        # Both viewers target the same terrain-relative datum.
+        target.z = sum(environment["terrain"]["heights"]) / len(environment["terrain"]["heights"]) * 0.5
+    else:
+        bpy.ops.mesh.primitive_plane_add(size=max(6000, args.scale * 4), location=(x, y, -0.32))
+        ground = bpy.data.materials.new("Suelo neutro Santiago2D")
+        ground.diffuse_color = (0.56, 0.51, 0.42, 1)
+        bpy.context.object.data.materials.append(ground)
 
     bpy.ops.object.camera_add(location=target + offset)
     camera = bpy.context.object

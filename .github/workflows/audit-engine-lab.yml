@@ -1,0 +1,67 @@
+name: Audit Urban Engine Lab
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/audit-engine-lab.yml'
+      - 'scripts/*engine*'
+      - 'scripts/render-urban.py'
+      - 'src/experiments/**'
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'desarrollo/auditoria-motores'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Install Blender, ImageMagick and PIL
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender imagemagick python3-pil
+      - name: Collect district streets and real elevation
+        run: /usr/bin/python3 scripts/fetch-engine-environment.py "$RUNNER_TEMP/lab/environment.json"
+      - name: Prepare raster pyramid and runtime sectors
+        run: |
+          node --experimental-strip-types scripts/prepare-engine-lab.mjs "$RUNNER_TEMP/lab/scene" "$RUNNER_TEMP/lab" "$RUNNER_TEMP/lab/environment.json"
+          mv public/experimentos/providencia "$RUNNER_TEMP/flat-reference"
+          mv "$RUNNER_TEMP/lab/scene" public/experimentos/providencia
+      - name: Archive the real pilot
+        uses: actions/upload-artifact@v4
+        with:
+          name: piloto-providencia-terreno-real
+          path: public/experimentos/providencia/
+          if-no-files-found: error
+      - name: Build all three modes
+        env:
+          VITE_TILE_URL: https://tiles.stadiamaps.com/data/openmaptiles.json
+          VITE_DEM_PROVIDER: mapzen
+        run: npm run build
+      - run: npx --no-install playwright install --with-deps --no-shell chromium
+      - name: Compare in desktop and mobile Chromium
+        env:
+          SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
+        run: |
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4178 --strictPort &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4178/Santiago2D/ -o /dev/null
+          node scripts/measure-engine-lab.mjs http://127.0.0.1:4178/Santiago2D/ comparativa
+      - uses: actions/upload-artifact@v4
+        if: '!cancelled()'
+        with:
+          name: comparativa-motores
+          path: comparativa/
+          if-no-files-found: warn

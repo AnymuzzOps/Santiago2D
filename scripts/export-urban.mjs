@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { chunkKey, origin, projectLocal, readFootprint } from '../src/map/urban/footprints.ts';
+import { chunkKey, groundFootprint, origin, projectLocal, readFootprint } from '../src/map/urban/footprints.ts';
 import { buildChunk } from '../src/map/urban/mesh.ts';
 import { atlasSize, makeAtlas } from '../src/map/urban/materials.ts';
 
-const [input, directory, rawLod = '2'] = process.argv.slice(2);
+const [input, directory, rawLod = '2', environmentFile] = process.argv.slice(2);
 const lod = Number(rawLod);
 if (!input || !directory || ![1, 2, 3].includes(lod)) {
   throw new Error('Uso: node --experimental-strip-types scripts/export-urban.mjs fuente.geojson destino [1|2|3]');
@@ -15,6 +15,14 @@ if (!input || !directory || ![1, 2, 3].includes(lod)) {
 const { features, provenance } = JSON.parse(await readFile(input, 'utf8'));
 if (!Array.isArray(features) || typeof provenance?.license !== 'string' || typeof provenance?.source !== 'string') {
   throw new Error('Se requiere FeatureCollection con provenance.source y provenance.license.');
+}
+const terrain = environmentFile ? JSON.parse(await readFile(environmentFile, 'utf8')).terrain : null;
+function heightAt(point) {
+  const [x, z] = projectLocal(point);
+  const [west, north, east, south] = terrain.bounds;
+  const column = Math.max(0, Math.min(terrain.size - 1, Math.round((x - west) / (east - west) * (terrain.size - 1))));
+  const row = Math.max(0, Math.min(terrain.size - 1, Math.round((z - north) / (south - north) * (terrain.size - 1))));
+  return terrain.heights[row * terrain.size + column];
 }
 const cells = new Map();
 const attributes = {};
@@ -25,7 +33,7 @@ for (const feature of features) {
   seen.add(entry.building.id);
   const key = chunkKey(projectLocal(entry.center));
   const list = cells.get(key) ?? [];
-  list.push(entry.building);
+  list.push(terrain ? groundFootprint(entry, heightAt) : entry.building);
   cells.set(key, list);
   if (feature.properties?.matched_vector_id === entry.building.id) {
     const tags = ['height', 'min_height', 'building', 'building:levels', 'historic', 'roof:shape',
@@ -145,7 +153,7 @@ for (const [cell, list] of cells) {
 }
 await writeFile(join(directory, 'manifest.json'), JSON.stringify({
   origin, units: 'meters', axes: ['east', 'up', 'south'], projection: 'Mercator scaled at origin',
-  terrain: 'flat', lod, provenance, chunks,
+  terrain: terrain ? 'Mapzen Terrarium DEM' : 'flat', lod, provenance, chunks,
 }, null, 2));
 await writeFile(join(directory, 'attributes.json'), JSON.stringify(attributes));
 console.log(`${seen.size} huellas en ${chunks.length} GLB`);

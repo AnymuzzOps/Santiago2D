@@ -23,3 +23,36 @@ export function authorizeStadiaRequest(raw, key) {
   url.searchParams.set('api_key', key);
   return url.href;
 }
+
+export async function withDeadline(operation, timeout, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      operation(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label}: plazo de ${timeout} ms agotado`)), timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function captureWithRetry(methods, attempts, secret) {
+  for (const [method, capture] of methods) {
+    const attempt = { method };
+    attempts.push(attempt);
+    const started = performance.now();
+    try {
+      await capture();
+      attempt.ok = true;
+      return;
+    } catch (error) {
+      attempt.ok = false;
+      attempt.error = safeError(error, secret);
+    } finally {
+      attempt.ms = Math.round(performance.now() - started);
+    }
+  }
+  throw new Error('Se agotaron los intentos de captura. Consulta visual.captures en browser.json.');
+}

@@ -146,8 +146,8 @@ jobs:
         id: stadia
         continue-on-error: true
         run: node --experimental-strip-types scripts/audit-premium.mjs premium-artifact/stadia.json
-      - name: Install pinned Playwright Chromium build
-        run: npx --no-install playwright install --with-deps chromium
+      - name: Install pinned full Chromium for headless capture
+        run: npx --no-install playwright install --with-deps --no-shell chromium
       - name: Build local preview with the exact prepared GeoJSON
         env:
           VITE_TILE_URL: https://tiles.stadiamaps.com/data/openmaptiles.json
@@ -158,7 +158,8 @@ jobs:
           mkdir -p public/premium-preview
           cp premium-artifact/public/premium/r1/buildings.geojson public/premium-preview/
           npm run build
-      - name: Validate real architecture, DEM and fallback in Chromium
+      - name: Validate architecture and capture visual evidence in Chromium
+        id: chromium
         env:
           SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
         run: |
@@ -169,6 +170,24 @@ jobs:
             http://127.0.0.1:4173/Santiago2D/ -o /dev/null
           node --experimental-strip-types scripts/validate-providencia-browser.mjs \
             http://127.0.0.1:4173/Santiago2D/ premium-artifact/public/premium/r1 premium-artifact/captures
+      - name: Summarize Chromium checks and visual evidence
+        if: "!cancelled() && (steps.chromium.outcome == 'success' || steps.chromium.outcome == 'failure')"
+        run: |
+          report=premium-artifact/captures/browser.json
+          if [[ ! -f $report ]]; then
+            echo 'Chromium no generó browser.json.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          jq -r '
+            def status: if . == true then "aprobada" elif . == false then "fallida" else "incompleta" end;
+            "### Chromium", "",
+            "| Perfil | Validación funcional | Evidencia visual |",
+            "| --- | --- | --- |",
+            (.devices | to_entries[] | "| \(.key) | \(.value.functionalOk | status) | \(.value.visual.ok | status) |"),
+            "",
+            "Resultado funcional global · \(.functionalOk | status)",
+            "Resultado visual global · \(.visualOk | status)"
+          ' "$report" >> "$GITHUB_STEP_SUMMARY"
       - name: Require independent Stadia audit
         if: always() && steps.stadia.outcome == 'failure'
         run: |

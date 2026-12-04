@@ -489,10 +489,18 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
         if (reduced && warmFailed) warmDone = true;
         warmScene();
         if (warmDone && preparing) redraw();
-        if (warmDone && !preparing && !releaseFrame) {
+        if (warmDone && !preparing && renderer.info.render.calls > 0
+          && !renderer.getContext().isContextLost() && !releaseFrame) {
           boot[5] = true;
           releaseFrame = requestAnimationFrame(() => {
+            releaseFrame = 0;
             if (dead) return;
+            if (renderer.getContext().isContextLost()) {
+              boot[5] = false;
+              bootWarning = 'Se perdió el contexto gráfico durante la preparación.';
+              emit();
+              return;
+            }
             boot[6] = true;
             prepMs = performance.now() - bootStart;
             window.clearTimeout(prepDeadline);

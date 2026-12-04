@@ -1,0 +1,8 @@
+Huellas, calles, superficies y árboles registrados © OpenStreetMap contributors, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+Relieve Mapzen Terrain Tiles, USGS, NOAA. Más créditos en el contexto de Providencia.
+https://registry.opendata.aws/terrain-tiles/
+Atlas original de Santiago2D, fachadas estimadas. Material de suelo Asphalt003, ambientCG, CC0 1.0.
+Modelo Gran Torre Costanera, Santiago2D, CC BY 4.0. Interpretación de la huella OSM way/1179710949.
+https://creativecommons.org/licenses/by/4.0/
+Transcodificador Basis Universal distribuido por Three.js 0.187.0. Consulta las licencias en codecs/.

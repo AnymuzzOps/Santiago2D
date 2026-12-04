@@ -1,0 +1,45 @@
+name: Audit Phase 6 Urban Engine
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/experiments/**'
+      - 'public/experimentos/ciudad/**'
+      - 'scripts/compare-osm2world.py'
+      - '.github/workflows/audit-fase6.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  osm2world:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'desarrollo/motor-urbano-fase6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch OSM2World 0.4.0 and scoped transport context
+        run: |
+          mkdir -p "$RUNNER_TEMP/osm2world"
+          curl -fsSL --retry 2 --max-time 240 --max-filesize 500000000             https://osm2world.org/download/files/0.4.0/OSM2World-0.4.0-bin.zip -o "$RUNNER_TEMP/osm2world.zip"
+          unzip -q "$RUNNER_TEMP/osm2world.zip" -d "$RUNNER_TEMP/osm2world"
+          curl -fsSL --retry 2 --max-time 40 --max-filesize 35000000 -A 'Santiago2D graphics evaluation'             'https://api.openstreetmap.org/api/0.6/map?bbox=-70.6106,-33.4218,-70.604,-33.4147'             -o "$RUNNER_TEMP/context.osm"
+      - name: Convert the validated pilot
+        run: |
+          launcher=$(find "$RUNNER_TEMP/osm2world" -name 'osm2world.sh' -print -quit)
+          test -n "$launcher"
+          chmod +x "$launcher"
+          OSM2WORLD="$launcher" python scripts/compare-osm2world.py osm2world-reference "$RUNNER_TEMP/context.osm"
+      - uses: actions/upload-artifact@v4
+        if: '!cancelled()'
+        with:
+          name: referencia-osm2world-providencia
+          path: osm2world-reference/
+          if-no-files-found: warn

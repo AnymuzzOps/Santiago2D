@@ -66,7 +66,8 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
   const ground = new Group();
   scene.add(ground);
   const setup = new AbortController();
-  let transfer = 0;
+  let transfer = 0, decodeMs = 0;
+  let groundReady = false;
   let memory = 0;
   let frame = 0;
   let disposed = false;
@@ -82,6 +83,7 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     ]).then(([asset, data]) => {
       if (disposed) { release(asset.scene); return; }
       ground.add(asset.scene);
+      groundReady = true;
       const terrain = data.terrain as Terrain;
       const [west, north, east, south] = terrain.bounds;
       const trees = (data.trees as [number, number][]).filter(([x, z]) => x >= west && x <= east && z >= north && z <= south).slice(0, 500);
@@ -111,7 +113,9 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     void fetch(labUrl + key, { signal: controller.signal }).then(payload).then(async (bytes) => {
       transfer += chunk.transferBytes;
       if (controller.signal.aborted) return;
+      const started = performance.now();
       const { scene: geometry } = await loader.parseAsync(bytes, labUrl);
+      decodeMs += performance.now() - started;
       if (controller.signal.aborted || disposed) { release(geometry); return; }
       decoded.set(key, { group: geometry, bytes: chunk.decodedBytes });
       memory += chunk.decodedBytes;
@@ -158,6 +162,7 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     const wanted = new Set<string>();
     visible.clear();
     let bytes = 0;
+    let complete = true;
     let count = 0;
     for (const [cell, sector] of choices) {
       // Screen-space envelope; hysteresis keeps existing assets while panning.
@@ -211,7 +216,8 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     if (slow > 4) density = 0.75;
     else if (!slow) density = 1.25;
     metrics({ residentBytes: memory, transferredBytes: transfer,
-      draws: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+      draws: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildingsReady: visible.size > 0,
+      complete: complete && visible.size > 0 && (groundReady || !lab.available.terrain), decodeMs });
   }
 
   const resize = new ResizeObserver(redraw);

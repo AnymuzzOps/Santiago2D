@@ -7,7 +7,7 @@ import './styles.css';
 const EngineLab = React.lazy(() => import('./experiments/EngineLab'));
 const City = React.lazy(() => import('./experiments/City'));
 const motor = new URLSearchParams(location.search).get('motor');
-const Experiment = motor === 'B6' ? City : motor === 'A' || motor === 'B' ? EngineLab : null;
+const Experiment = (motor === 'B6' || motor === 'B61') ? City : motor === 'A' || motor === 'B' ? EngineLab : null;
 
 const rootElement = document.getElementById('root');
 

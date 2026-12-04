@@ -37,6 +37,7 @@ try {
             const target = new URL(base);
             target.searchParams.set('motor', motor);
             target.searchParams.set('vista', camera);
+            target.searchParams.set('comparar', '1');
             await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 25_000 });
             await page.waitForFunction(() => window.firstContent > 0, undefined, { timeout: 22_000, polling: 100 });
             await page.waitForFunction(() => window.firstFull > 0, undefined, { timeout: 14_000, polling: 120 }).catch(() => {});

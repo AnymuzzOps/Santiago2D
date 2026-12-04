@@ -35,6 +35,7 @@ async function payload(response: Response) {
 }
 
 export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (value: Metrics) => void, fail: () => void) {
+  const comparison = new URLSearchParams(location.search).get('comparar') === '1';
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const scene = new Scene();
   scene.background = new Color('#22282a');
@@ -204,7 +205,7 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
       decoded.delete(key);
       memory -= entry.bytes;
     }
-    const ratio = Math.min(window.devicePixelRatio || 1, density);
+    const ratio = comparison ? 1 : Math.min(window.devicePixelRatio || 1, density);
     if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);

@@ -32,6 +32,7 @@
   "sectors": [
     {
       "id": "-1/0",
+      "scope": "pilot",
       "bounds": [
         [
           -215.57077026367188,
@@ -47,15 +48,15 @@
       "horizon": [
         {
           "url": "horizon-chunk--1_0-0.glb",
-          "transferBytes": 10472,
-          "geometryBytes": 20528
+          "transferBytes": 10156,
+          "geometryBytes": 24048
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--1_0-0.glb",
-          "transferBytes": 113432,
-          "geometryBytes": 342620
+          "transferBytes": 110368,
+          "geometryBytes": 402156
         }
       ],
       "geographic": {
@@ -67,6 +68,7 @@
     },
     {
       "id": "1/-4",
+      "scope": "pilot",
       "bounds": [
         [
           154.43417358398438,
@@ -82,15 +84,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-1_-4-0.glb",
-          "transferBytes": 11104,
-          "geometryBytes": 23716
+          "transferBytes": 11012,
+          "geometryBytes": 27776
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-1_-4-0.glb",
-          "transferBytes": 310744,
-          "geometryBytes": 1082176
+          "transferBytes": 312732,
+          "geometryBytes": 1270316
         }
       ],
       "geographic": {
@@ -102,6 +104,7 @@
     },
     {
       "id": "0/-1",
+      "scope": "pilot",
       "bounds": [
         [
           -19.46990966796875,
@@ -117,15 +120,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-0_-1-0.glb",
-          "transferBytes": 9904,
-          "geometryBytes": 19196
+          "transferBytes": 9804,
+          "geometryBytes": 22496
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-0_-1-0.glb",
-          "transferBytes": 133236,
-          "geometryBytes": 422156
+          "transferBytes": 133372,
+          "geometryBytes": 495536
         }
       ],
       "geographic": {
@@ -137,6 +140,7 @@
     },
     {
       "id": "0/0",
+      "scope": "pilot",
       "bounds": [
         [
           -10.383080005645752,
@@ -152,15 +156,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-0_0-0.glb",
-          "transferBytes": 5052,
-          "geometryBytes": 5416
+          "transferBytes": 4932,
+          "geometryBytes": 6356
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-0_0-0.glb",
-          "transferBytes": 40984,
-          "geometryBytes": 125476
+          "transferBytes": 40920,
+          "geometryBytes": 147296
         }
       ],
       "geographic": {
@@ -172,6 +176,7 @@
     },
     {
       "id": "1/-2",
+      "scope": "pilot",
       "bounds": [
         [
           167.29324340820312,
@@ -187,15 +192,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-1_-2-0.glb",
-          "transferBytes": 7808,
-          "geometryBytes": 12412
+          "transferBytes": 7576,
+          "geometryBytes": 14552
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-1_-2-0.glb",
-          "transferBytes": 143816,
-          "geometryBytes": 447020
+          "transferBytes": 139916,
+          "geometryBytes": 524744
         }
       ],
       "geographic": {
@@ -207,6 +212,7 @@
     },
     {
       "id": "1/-3",
+      "scope": "pilot",
       "bounds": [
         [
           178.81439208984375,
@@ -222,15 +228,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-1_-3-0.glb",
-          "transferBytes": 5024,
-          "geometryBytes": 5424
+          "transferBytes": 4856,
+          "geometryBytes": 6360
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-1_-3-0.glb",
-          "transferBytes": 37272,
-          "geometryBytes": 101932
+          "transferBytes": 36336,
+          "geometryBytes": 119652
         }
       ],
       "geographic": {
@@ -242,6 +248,7 @@
     },
     {
       "id": "0/-3",
+      "scope": "pilot",
       "bounds": [
         [
           11.990219116210938,
@@ -257,15 +264,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-0_-3-0.glb",
-          "transferBytes": 3392,
-          "geometryBytes": 1392
+          "transferBytes": 3256,
+          "geometryBytes": 1632
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-0_-3-0.glb",
-          "transferBytes": 23236,
-          "geometryBytes": 60548
+          "transferBytes": 22668,
+          "geometryBytes": 71076
         }
       ],
       "geographic": {
@@ -277,6 +284,7 @@
     },
     {
       "id": "0/-2",
+      "scope": "pilot",
       "bounds": [
         [
           -6.954613447189331,
@@ -292,15 +300,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-0_-2-0.glb",
-          "transferBytes": 8508,
-          "geometryBytes": 15880
+          "transferBytes": 8412,
+          "geometryBytes": 18600
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-0_-2-0.glb",
-          "transferBytes": 106336,
-          "geometryBytes": 317916
+          "transferBytes": 106168,
+          "geometryBytes": 373164
         }
       ],
       "geographic": {
@@ -312,6 +320,7 @@
     },
     {
       "id": "1/-1",
+      "scope": "pilot",
       "bounds": [
         [
           185.21604919433594,
@@ -327,15 +336,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-1_-1-0.glb",
-          "transferBytes": 10928,
-          "geometryBytes": 21000
+          "transferBytes": 10836,
+          "geometryBytes": 24624
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-1_-1-0.glb",
-          "transferBytes": 140056,
-          "geometryBytes": 453308
+          "transferBytes": 140260,
+          "geometryBytes": 532116
         }
       ],
       "geographic": {
@@ -347,6 +356,7 @@
     },
     {
       "id": "1/0",
+      "scope": "pilot",
       "bounds": [
         [
           170.98187255859375,
@@ -362,15 +372,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-1_0-0.glb",
-          "transferBytes": 7720,
-          "geometryBytes": 12508
+          "transferBytes": 7620,
+          "geometryBytes": 14672
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-1_0-0.glb",
-          "transferBytes": 58336,
-          "geometryBytes": 166148
+          "transferBytes": 58168,
+          "geometryBytes": 195032
         }
       ],
       "geographic": {
@@ -382,6 +392,7 @@
     },
     {
       "id": "2/-1",
+      "scope": "pilot",
       "bounds": [
         [
           351.07391357421875,
@@ -397,15 +408,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-2_-1-0.glb",
-          "transferBytes": 3908,
-          "geometryBytes": 2772
+          "transferBytes": 3796,
+          "geometryBytes": 3252
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-2_-1-0.glb",
-          "transferBytes": 17540,
-          "geometryBytes": 44540
+          "transferBytes": 17400,
+          "geometryBytes": 52284
         }
       ],
       "geographic": {
@@ -417,6 +428,7 @@
     },
     {
       "id": "0/-4",
+      "scope": "pilot",
       "bounds": [
         [
           68.69464111328125,
@@ -432,15 +444,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-0_-4-0.glb",
-          "transferBytes": 4096,
-          "geometryBytes": 3244
+          "transferBytes": 3984,
+          "geometryBytes": 3804
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-0_-4-0.glb",
-          "transferBytes": 12064,
-          "geometryBytes": 26060
+          "transferBytes": 11912,
+          "geometryBytes": 30588
         }
       ],
       "geographic": {
@@ -452,6 +464,7 @@
     },
     {
       "id": "-2/0",
+      "scope": "pilot",
       "bounds": [
         [
           -287.15045166015625,
@@ -467,15 +480,15 @@
       "horizon": [
         {
           "url": "horizon-chunk--2_0-0.glb",
-          "transferBytes": 4760,
-          "geometryBytes": 4896
+          "transferBytes": 4592,
+          "geometryBytes": 5736
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--2_0-0.glb",
-          "transferBytes": 64100,
-          "geometryBytes": 186412
+          "transferBytes": 62384,
+          "geometryBytes": 218820
         }
       ],
       "geographic": {
@@ -487,6 +500,7 @@
     },
     {
       "id": "2/-4",
+      "scope": "pilot",
       "bounds": [
         [
           358.3210754394531,
@@ -502,15 +516,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-2_-4-0.glb",
-          "transferBytes": 3040,
-          "geometryBytes": 460
+          "transferBytes": 2912,
+          "geometryBytes": 540
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-2_-4-0.glb",
-          "transferBytes": 13184,
-          "geometryBytes": 30084
+          "transferBytes": 12796,
+          "geometryBytes": 35316
         }
       ],
       "geographic": {
@@ -522,6 +536,7 @@
     },
     {
       "id": "2/0",
+      "scope": "pilot",
       "bounds": [
         [
           347.0879821777344,
@@ -537,15 +552,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-2_0-0.glb",
-          "transferBytes": 3176,
-          "geometryBytes": 932
+          "transferBytes": 3064,
+          "geometryBytes": 1092
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-2_0-0.glb",
-          "transferBytes": 4520,
-          "geometryBytes": 3876
+          "transferBytes": 4368,
+          "geometryBytes": 4548
         }
       ],
       "geographic": {
@@ -557,6 +572,7 @@
     },
     {
       "id": "-1/-2",
+      "scope": "pilot",
       "bounds": [
         [
           -153.62608337402344,
@@ -572,15 +588,15 @@
       "horizon": [
         {
           "url": "horizon-chunk--1_-2-0.glb",
-          "transferBytes": 5872,
-          "geometryBytes": 7464
+          "transferBytes": 5764,
+          "geometryBytes": 8756
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--1_-2-0.glb",
-          "transferBytes": 52388,
-          "geometryBytes": 150984
+          "transferBytes": 52276,
+          "geometryBytes": 177236
         }
       ],
       "geographic": {
@@ -592,6 +608,7 @@
     },
     {
       "id": "-2/-1",
+      "scope": "pilot",
       "bounds": [
         [
           -278.4817199707031,
@@ -607,15 +624,15 @@
       "horizon": [
         {
           "url": "horizon-chunk--2_-1-0.glb",
-          "transferBytes": 4892,
-          "geometryBytes": 5412
+          "transferBytes": 4780,
+          "geometryBytes": 6344
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--2_-1-0.glb",
-          "transferBytes": 50596,
-          "geometryBytes": 149944
+          "transferBytes": 50620,
+          "geometryBytes": 176012
         }
       ],
       "geographic": {
@@ -627,6 +644,7 @@
     },
     {
       "id": "-1/-1",
+      "scope": "pilot",
       "bounds": [
         [
           -200.84414672851562,
@@ -642,25 +660,25 @@
       "horizon": [
         {
           "url": "horizon-chunk--1_-1-0.glb",
-          "transferBytes": 13212,
-          "geometryBytes": 27912
+          "transferBytes": 13128,
+          "geometryBytes": 32712
         },
         {
           "url": "horizon-chunk--1_-1-32.glb",
-          "transferBytes": 6088,
-          "geometryBytes": 8128
+          "transferBytes": 5892,
+          "geometryBytes": 9528
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--1_-1-0.glb",
-          "transferBytes": 124272,
-          "geometryBytes": 370244
+          "transferBytes": 124100,
+          "geometryBytes": 434580
         },
         {
           "url": "detail-chunk--1_-1-32.glb",
-          "transferBytes": 17200,
-          "geometryBytes": 35728
+          "transferBytes": 16728,
+          "geometryBytes": 41928
         }
       ],
       "geographic": {
@@ -672,6 +690,7 @@
     },
     {
       "id": "-1/-3",
+      "scope": "pilot",
       "bounds": [
         [
           -184.42654418945312,
@@ -687,15 +706,15 @@
       "horizon": [
         {
           "url": "horizon-chunk--1_-3-0.glb",
-          "transferBytes": 4332,
-          "geometryBytes": 3848
+          "transferBytes": 4176,
+          "geometryBytes": 4508
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--1_-3-0.glb",
-          "transferBytes": 25276,
-          "geometryBytes": 63740
+          "transferBytes": 24580,
+          "geometryBytes": 74816
         }
       ],
       "geographic": {
@@ -707,6 +726,7 @@
     },
     {
       "id": "-1/-4",
+      "scope": "pilot",
       "bounds": [
         [
           -190.29859924316406,
@@ -722,25 +742,25 @@
       "horizon": [
         {
           "url": "horizon-chunk--1_-4-0.glb",
-          "transferBytes": 12388,
-          "geometryBytes": 25192
+          "transferBytes": 12324,
+          "geometryBytes": 29540
         },
         {
           "url": "horizon-chunk--1_-4-32.glb",
-          "transferBytes": 8272,
-          "geometryBytes": 14652
+          "transferBytes": 8240,
+          "geometryBytes": 17172
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--1_-4-0.glb",
-          "transferBytes": 45640,
-          "geometryBytes": 118388
+          "transferBytes": 45360,
+          "geometryBytes": 138944
         },
         {
           "url": "detail-chunk--1_-4-32.glb",
-          "transferBytes": 17152,
-          "geometryBytes": 39124
+          "transferBytes": 16996,
+          "geometryBytes": 45900
         }
       ],
       "geographic": {
@@ -752,6 +772,7 @@
     },
     {
       "id": "-2/-4",
+      "scope": "pilot",
       "bounds": [
         [
           -261.50665283203125,
@@ -767,15 +788,15 @@
       "horizon": [
         {
           "url": "horizon-chunk--2_-4-0.glb",
-          "transferBytes": 8380,
-          "geometryBytes": 14880
+          "transferBytes": 8296,
+          "geometryBytes": 17444
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--2_-4-0.glb",
-          "transferBytes": 27204,
-          "geometryBytes": 67044
+          "transferBytes": 27008,
+          "geometryBytes": 78680
         }
       ],
       "geographic": {
@@ -787,6 +808,7 @@
     },
     {
       "id": "-2/-3",
+      "scope": "pilot",
       "bounds": [
         [
           -269.99884033203125,
@@ -802,15 +824,15 @@
       "horizon": [
         {
           "url": "horizon-chunk--2_-3-0.glb",
-          "transferBytes": 8000,
-          "geometryBytes": 12792
+          "transferBytes": 7908,
+          "geometryBytes": 15024
         }
       ],
       "detail": [
         {
           "url": "detail-chunk--2_-3-0.glb",
-          "transferBytes": 43504,
-          "geometryBytes": 121536
+          "transferBytes": 43364,
+          "geometryBytes": 142680
         }
       ],
       "geographic": {
@@ -822,6 +844,7 @@
     },
     {
       "id": "2/-2",
+      "scope": "pilot",
       "bounds": [
         [
           349.7080993652344,
@@ -837,15 +860,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-2_-2-0.glb",
-          "transferBytes": 3700,
-          "geometryBytes": 2088
+          "transferBytes": 3556,
+          "geometryBytes": 2448
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-2_-2-0.glb",
-          "transferBytes": 19560,
-          "geometryBytes": 46524
+          "transferBytes": 19012,
+          "geometryBytes": 54612
         }
       ],
       "geographic": {
@@ -857,6 +880,7 @@
     },
     {
       "id": "2/-3",
+      "scope": "pilot",
       "bounds": [
         [
           367.31500244140625,
@@ -872,15 +896,15 @@
       "horizon": [
         {
           "url": "horizon-chunk-2_-3-0.glb",
-          "transferBytes": 3192,
-          "geometryBytes": 1052
+          "transferBytes": 3060,
+          "geometryBytes": 1232
         }
       ],
       "detail": [
         {
           "url": "detail-chunk-2_-3-0.glb",
-          "transferBytes": 11340,
-          "geometryBytes": 27456
+          "transferBytes": 10980,
+          "geometryBytes": 32228
         }
       ],
       "geographic": {
@@ -888,6 +912,1431 @@
         "south": -33.41785093386727,
         "east": -70.60375344867813,
         "north": -33.417612865873856
+      }
+    },
+    {
+      "id": "halo:1/1",
+      "scope": "halo",
+      "bounds": [
+        [
+          169.05857849121094,
+          7.75,
+          166.9437255859375
+        ],
+        [
+          365.308349609375,
+          48.45000076293945,
+          371.1497802734375
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-1_1-0.glb",
+          "transferBytes": 10196,
+          "geometryBytes": 22560
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60618045139262,
+        "south": -33.42433403118668,
+        "east": -70.60406824862287,
+        "north": -33.42249966805103
+      }
+    },
+    {
+      "id": "halo:-2/0",
+      "scope": "halo",
+      "bounds": [
+        [
+          -363.19921875,
+          2.75,
+          -30.794565200805664
+        ],
+        [
+          -177.64369201660156,
+          57.599998474121094,
+          218.0697479248047
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_0-0.glb",
+          "transferBytes": 6684,
+          "geometryBytes": 11768
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.6119090511619,
+        "south": -33.4229589317762,
+        "east": -70.60991194871804,
+        "north": -33.42072336727344
+      }
+    },
+    {
+      "id": "halo:3/-3",
+      "scope": "halo",
+      "bounds": [
+        [
+          537.0194702148438,
+          20.25,
+          -546.3110961914062
+        ],
+        [
+          730.0265502929688,
+          96.5999984741211,
+          -356.1786193847656
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_-3-0.glb",
+          "transferBytes": 6040,
+          "geometryBytes": 10472
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60222015115772,
+        "south": -33.417800334069135,
+        "east": -70.60014284891783,
+        "north": -33.41609226523082
+      }
+    },
+    {
+      "id": "halo:-2/1",
+      "scope": "halo",
+      "bounds": [
+        [
+          -375.8353271484375,
+          6.75,
+          149.77796936035156
+        ],
+        [
+          -131.1038818359375,
+          69.80000305175781,
+          379.3766174316406
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_1-0.glb",
+          "transferBytes": 12124,
+          "geometryBytes": 29012
+        },
+        {
+          "url": "halo-chunk--2_1-32.glb",
+          "transferBytes": 2972,
+          "geometryBytes": 816
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61204505143853,
+        "south": -33.42440793125284,
+        "east": -70.60941104868942,
+        "north": -33.42234546796578
+      }
+    },
+    {
+      "id": "halo:2/-5",
+      "scope": "halo",
+      "bounds": [
+        [
+          338.9209899902344,
+          26.25,
+          -944.8599243164062
+        ],
+        [
+          547.5559692382812,
+          235,
+          -710.5779418945312
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_-5-0.glb",
+          "transferBytes": 5704,
+          "geometryBytes": 9276
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60435225126784,
+        "south": -33.414616535105885,
+        "east": -70.60210674861823,
+        "north": -33.412511764025496
+      }
+    },
+    {
+      "id": "halo:3/1",
+      "scope": "halo",
+      "bounds": [
+        [
+          517.6751098632812,
+          12.75,
+          181.37098693847656
+        ],
+        [
+          639.8458251953125,
+          60.650001525878906,
+          352.825927734375
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_1-0.glb",
+          "transferBytes": 7496,
+          "geometryBytes": 13800
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60242835120442,
+        "south": -33.42416943138374,
+        "east": -70.60111344866041,
+        "north": -33.42262926800951
+      }
+    },
+    {
+      "id": "halo:2/0",
+      "scope": "halo",
+      "bounds": [
+        [
+          360.1142883300781,
+          12.75,
+          -4.846028089523315
+        ],
+        [
+          554.5708618164062,
+          60.599998474121094,
+          181.24452209472656
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_0-0.glb",
+          "transferBytes": 8220,
+          "geometryBytes": 16724
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60412415141734,
+        "south": -33.4226281319778,
+        "east": -70.60203124852745,
+        "north": -33.42095646737809
+      }
+    },
+    {
+      "id": "halo:3/-4",
+      "scope": "halo",
+      "bounds": [
+        [
+          513.8192138671875,
+          25.25,
+          -715.6727294921875
+        ],
+        [
+          677.0293579101562,
+          73.0999984741211,
+          -526.5230102539062
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_-4-0.glb",
+          "transferBytes": 4900,
+          "geometryBytes": 6092
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.6024698515545,
+        "south": -33.416270034496456,
+        "east": -70.60071324864825,
+        "north": -33.41457076447355
+      }
+    },
+    {
+      "id": "halo:3/-6",
+      "scope": "halo",
+      "bounds": [
+        [
+          537.251708984375,
+          26.75,
+          -1024.9461669921875
+        ],
+        [
+          655.1856689453125,
+          86.8499984741211,
+          -903.57861328125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_-6-0.glb",
+          "transferBytes": 3744,
+          "geometryBytes": 2700
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.6022176516115,
+        "south": -33.41288263581028,
+        "east": -70.60094834854198,
+        "north": -33.4117922637612
+      }
+    },
+    {
+      "id": "halo:3/-5",
+      "scope": "halo",
+      "bounds": [
+        [
+          535.0775756835938,
+          26.75,
+          -908.08349609375
+        ],
+        [
+          646.0151977539062,
+          96,
+          -697.4988403320312
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_-5-0.glb",
+          "transferBytes": 5728,
+          "geometryBytes": 8840
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.6022410514369,
+        "south": -33.41473403523219,
+        "east": -70.60104704875721,
+        "north": -33.41284216396698
+      }
+    },
+    {
+      "id": "halo:-3/1",
+      "scope": "halo",
+      "bounds": [
+        [
+          -531.3334350585938,
+          12.75,
+          150.15646362304688
+        ],
+        [
+          -339.2833557128906,
+          57.599998474121094,
+          406.46173095703125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--3_1-0.glb",
+          "transferBytes": 11348,
+          "geometryBytes": 28316
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61371865101698,
+        "south": -33.42465123107588,
+        "east": -70.61165164881254,
+        "north": -33.422348867984844
+      }
+    },
+    {
+      "id": "halo:-1/2",
+      "scope": "halo",
+      "bounds": [
+        [
+          -181.75994873046875,
+          6.75,
+          342.64398193359375
+        ],
+        [
+          5.1428221464157104,
+          44.29999923706055,
+          415.45672607421875
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--1_2-0.glb",
+          "transferBytes": 4580,
+          "geometryBytes": 5724
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60995625128605,
+        "south": -33.42473203105602,
+        "east": -70.60794464868356,
+        "north": -33.42407796869922
+      }
+    },
+    {
+      "id": "halo:-1/1",
+      "scope": "halo",
+      "bounds": [
+        [
+          -193.65274047851562,
+          6.75,
+          125.85505676269531
+        ],
+        [
+          10.58748722076416,
+          93.0999984741211,
+          376.1370849609375
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--1_1-0.glb",
+          "transferBytes": 8740,
+          "geometryBytes": 19244
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61008425137251,
+        "south": -33.42437883117494,
+        "east": -70.60788604868324,
+        "north": -33.42213056784984
+      }
+    },
+    {
+      "id": "halo:-2/2",
+      "scope": "halo",
+      "bounds": [
+        [
+          -356.8904724121094,
+          6.75,
+          341.67547607421875
+        ],
+        [
+          -178.3962860107422,
+          85.05000305175781,
+          439.458251953125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_2-0.glb",
+          "transferBytes": 5260,
+          "geometryBytes": 8100
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61184115120251,
+        "south": -33.42494763089554,
+        "east": -70.60992004875867,
+        "north": -33.42406926877106
+      }
+    },
+    {
+      "id": "halo:0/2",
+      "scope": "halo",
+      "bounds": [
+        [
+          9.305051803588867,
+          10.75,
+          347.6758117675781
+        ],
+        [
+          186.7307586669922,
+          56.04999923706055,
+          415.28973388671875
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-0_2-0.glb",
+          "transferBytes": 4088,
+          "geometryBytes": 4068
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60789985131662,
+        "south": -33.424730531004144,
+        "east": -70.60599024873555,
+        "north": -33.42412316878144
+      }
+    },
+    {
+      "id": "halo:0/1",
+      "scope": "halo",
+      "bounds": [
+        [
+          -13.477062225341797,
+          10.75,
+          176.08322143554688
+        ],
+        [
+          193.92218017578125,
+          55.54999923706055,
+          375.0127258300781
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-0_1-0.glb",
+          "transferBytes": 8416,
+          "geometryBytes": 16664
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60814505131903,
+        "south": -33.42436873127751,
+        "east": -70.60591284869405,
+        "north": -33.42258176808219
+      }
+    },
+    {
+      "id": "halo:2/-3",
+      "scope": "halo",
+      "bounds": [
+        [
+          370.2882080078125,
+          19.75,
+          -547.2683715820312
+        ],
+        [
+          556.9494018554688,
+          56.400001525878906,
+          -340.594482421875
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_-3-0.glb",
+          "transferBytes": 6808,
+          "geometryBytes": 12240
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60401465125742,
+        "south": -33.41794033379939,
+        "east": -70.60200564870723,
+        "north": -33.41608366539321
+      }
+    },
+    {
+      "id": "halo:2/-2",
+      "scope": "halo",
+      "bounds": [
+        [
+          386.8359069824219,
+          14.75,
+          -374.141357421875
+        ],
+        [
+          568.1360473632812,
+          63.244136810302734,
+          -156.56590270996094
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_-2-0.glb",
+          "transferBytes": 6484,
+          "geometryBytes": 10836
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60383655119948,
+        "south": -33.41959353317485,
+        "east": -70.60188524875215,
+        "north": -33.41763896595167
+      }
+    },
+    {
+      "id": "halo:2/-4",
+      "scope": "halo",
+      "bounds": [
+        [
+          384.58740234375,
+          25.25,
+          -747.3184204101562
+        ],
+        [
+          535.9883422851562,
+          71.69999694824219,
+          -529.98486328125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_-4-0.glb",
+          "transferBytes": 5664,
+          "geometryBytes": 8388
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60386075147089,
+        "south": -33.416238934441985,
+        "east": -70.60223124901152,
+        "north": -33.41428646488127
+      }
+    },
+    {
+      "id": "halo:2/-6",
+      "scope": "halo",
+      "bounds": [
+        [
+          395.2723388671875,
+          26.75,
+          -1029.1202392578125
+        ],
+        [
+          556.5498657226562,
+          80.75,
+          -908.8546142578125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_-6-0.glb",
+          "transferBytes": 4356,
+          "geometryBytes": 4748
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60374575132393,
+        "south": -33.412835236243595,
+        "east": -70.6020099488464,
+        "north": -33.411754763447966
+      }
+    },
+    {
+      "id": "halo:3/2",
+      "scope": "halo",
+      "bounds": [
+        [
+          543.3653564453125,
+          12.75,
+          338.66973876953125
+        ],
+        [
+          637.625244140625,
+          48.45000076293945,
+          403.0997314453125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_2-0.glb",
+          "transferBytes": 4228,
+          "geometryBytes": 3912
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60215185146801,
+        "south": -33.42462103098528,
+        "east": -70.60113734839506,
+        "north": -33.424042268723795
+      }
+    },
+    {
+      "id": "halo:-2/-5",
+      "scope": "halo",
+      "bounds": [
+        [
+          -330.0295104980469,
+          8.75,
+          -904.287841796875
+        ],
+        [
+          -165.80665588378906,
+          27.149999618530273,
+          -749.581298828125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_-5-0.glb",
+          "transferBytes": 10216,
+          "geometryBytes": 24012
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61155205125692,
+        "south": -33.414266135524535,
+        "east": -70.60978454871974,
+        "north": -33.4128762641063
+      }
+    },
+    {
+      "id": "halo:-3/-3",
+      "scope": "halo",
+      "bounds": [
+        [
+          -513.3641967773438,
+          4.25,
+          -552.8340454101562
+        ],
+        [
+          -345.84295654296875,
+          34.73377990722656,
+          -354.01910400390625
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--3_-3-0.glb",
+          "transferBytes": 11240,
+          "geometryBytes": 25332
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61352525117427,
+        "south": -33.41781973403856,
+        "east": -70.61172224867599,
+        "north": -33.4160336652493
+      }
+    },
+    {
+      "id": "halo:1/-6",
+      "scope": "halo",
+      "bounds": [
+        [
+          158.28074645996094,
+          9.75,
+          -1054.286865234375
+        ],
+        [
+          363.849609375,
+          107,
+          -889.3087768554688
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-1_-6-0.glb",
+          "transferBytes": 5756,
+          "geometryBytes": 10416
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60629645135806,
+        "south": -33.41301083582054,
+        "east": -70.60408394879488,
+        "north": -33.41152866343597
+      }
+    },
+    {
+      "id": "halo:0/-5",
+      "scope": "halo",
+      "bounds": [
+        [
+          -11.154252529144287,
+          9.25,
+          -912.4133911132812
+        ],
+        [
+          195.99412536621094,
+          107,
+          -731.7158813476562
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-0_-5-0.glb",
+          "transferBytes": 7940,
+          "geometryBytes": 17520
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60812005131497,
+        "south": -33.41442663559791,
+        "east": -70.60589054870182,
+        "north": -33.41280326419532
+      }
+    },
+    {
+      "id": "halo:2/-1",
+      "scope": "halo",
+      "bounds": [
+        [
+          376.7641906738281,
+          13.75,
+          -187.14109802246094
+        ],
+        [
+          547.8997192382812,
+          84,
+          12.048402786254883
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_-1-0.glb",
+          "transferBytes": 6300,
+          "geometryBytes": 10136
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.603944951362,
+        "south": -33.421108232576266,
+        "east": -70.60210304889567,
+        "north": -33.41931886663863
+      }
+    },
+    {
+      "id": "halo:2/1",
+      "scope": "halo",
+      "bounds": [
+        [
+          351.0181884765625,
+          12.75,
+          166.79901123046875
+        ],
+        [
+          534.2044677734375,
+          39.29999923706055,
+          376.8606872558594
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_1-0.glb",
+          "transferBytes": 9900,
+          "geometryBytes": 22500
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60422205118657,
+        "south": -33.42438533115175,
+        "east": -70.60225044854823,
+        "north": -33.4224983680823
+      }
+    },
+    {
+      "id": "halo:3/-1",
+      "scope": "halo",
+      "bounds": [
+        [
+          516.987548828125,
+          13.75,
+          -190.3915557861328
+        ],
+        [
+          653.1322631835938,
+          67.75,
+          5.313570022583008
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_-1-0.glb",
+          "transferBytes": 5576,
+          "geometryBytes": 8424
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60243575130643,
+        "south": -33.421047732598524,
+        "east": -70.60097044899749,
+        "north": -33.41928966670946
+      }
+    },
+    {
+      "id": "halo:3/0",
+      "scope": "halo",
+      "bounds": [
+        [
+          523.7887573242188,
+          12.75,
+          -1.5064430236816406
+        ],
+        [
+          650.1683959960938,
+          52.400001525878906,
+          170.01217651367188
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_0-0.glb",
+          "transferBytes": 6044,
+          "geometryBytes": 9920
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60236255106093,
+        "south": -33.42252723193421,
+        "east": -70.60100234859384,
+        "north": -33.420986467391025
+      }
+    },
+    {
+      "id": "halo:3/-2",
+      "scope": "halo",
+      "bounds": [
+        [
+          523.9466552734375,
+          14.75,
+          -331.8414611816406
+        ],
+        [
+          626.6336669921875,
+          62.29999923706055,
+          -166.16146850585938
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-3_-2-0.glb",
+          "transferBytes": 4920,
+          "geometryBytes": 6816
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60236085163227,
+        "south": -33.41950733330161,
+        "east": -70.60125564886269,
+        "north": -33.418018966262196
+      }
+    },
+    {
+      "id": "halo:2/2",
+      "scope": "halo",
+      "bounds": [
+        [
+          369.1453857421875,
+          12.75,
+          329.7527160644531
+        ],
+        [
+          525.972412109375,
+          36.57325744628906,
+          417.3714904785156
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-2_2-0.glb",
+          "transferBytes": 3780,
+          "geometryBytes": 3264
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60402695125828,
+        "south": -33.42474923093623,
+        "east": -70.60233904875741,
+        "north": -33.42396216851586
+      }
+    },
+    {
+      "id": "halo:1/0",
+      "scope": "halo",
+      "bounds": [
+        [
+          192.407470703125,
+          7.75,
+          89.6535415649414
+        ],
+        [
+          371.2826232910156,
+          57.599998474121094,
+          195.90557861328125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-1_0-0.glb",
+          "transferBytes": 5540,
+          "geometryBytes": 8576
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.6059291512534,
+        "south": -33.42275983191969,
+        "east": -70.60400394853555,
+        "north": -33.42180536773135
+      }
+    },
+    {
+      "id": "halo:1/2",
+      "scope": "halo",
+      "bounds": [
+        [
+          183.8688201904297,
+          7.75,
+          361.98089599609375
+        ],
+        [
+          331.1165771484375,
+          36.45822525024414,
+          403.4782409667969
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-1_2-0.glb",
+          "transferBytes": 3576,
+          "geometryBytes": 2436
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60602105129058,
+        "south": -33.42462443105228,
+        "east": -70.60443624883037,
+        "north": -33.42425166882172
+      }
+    },
+    {
+      "id": "halo:-1/0",
+      "scope": "halo",
+      "bounds": [
+        [
+          -203.53860473632812,
+          6.75,
+          91.92448425292969
+        ],
+        [
+          10.215837955474854,
+          79.9000015258789,
+          206.7928466796875
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--1_0-0.glb",
+          "transferBytes": 4696,
+          "geometryBytes": 5988
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61019065124114,
+        "south": -33.42285763187528,
+        "east": -70.60789004868082,
+        "north": -33.42182576776498
+      }
+    },
+    {
+      "id": "halo:0/0",
+      "scope": "halo",
+      "bounds": [
+        [
+          -9.212384223937988,
+          10.75,
+          85.10053253173828
+        ],
+        [
+          182.10372924804688,
+          74.9000015258789,
+          186.72154235839844
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-0_0-0.glb",
+          "transferBytes": 7976,
+          "geometryBytes": 16668
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60809915131806,
+        "south": -33.42267733195137,
+        "east": -70.60604004866295,
+        "north": -33.421764467725076
+      }
+    },
+    {
+      "id": "halo:-3/0",
+      "scope": "halo",
+      "bounds": [
+        [
+          -516.01220703125,
+          4.75,
+          -6.571479797363281
+        ],
+        [
+          -342.0521240234375,
+          45.62959671020508,
+          190.43968200683594
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--3_0-0.glb",
+          "transferBytes": 9372,
+          "geometryBytes": 19968
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61355375125639,
+        "south": -33.42271073191642,
+        "east": -70.611681448593,
+        "north": -33.42094096737253
+      }
+    },
+    {
+      "id": "halo:-2/-1",
+      "scope": "halo",
+      "bounds": [
+        [
+          -322.0390625,
+          2.25,
+          -57.845088958740234
+        ],
+        [
+          -250.18966674804688,
+          58.75,
+          13.528953552246094
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_-1-0.glb",
+          "transferBytes": 3104,
+          "geometryBytes": 1080
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61146605142979,
+        "south": -33.421121532572485,
+        "east": -70.6106927486542,
+        "north": -33.42048036716982
+      }
+    },
+    {
+      "id": "halo:-2/-2",
+      "scope": "halo",
+      "bounds": [
+        [
+          -376.21624755859375,
+          2.75,
+          -372.64971923828125
+        ],
+        [
+          -245.02374267578125,
+          28.6428165435791,
+          -252.465576171875
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_-2-0.glb",
+          "transferBytes": 6192,
+          "geometryBytes": 10188
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61204915121984,
+        "south": -33.4187320335221,
+        "east": -70.61063714869569,
+        "north": -33.41765236608311
+      }
+    },
+    {
+      "id": "halo:-2/-4",
+      "scope": "halo",
+      "bounds": [
+        [
+          -354.37255859375,
+          4.75,
+          -725.8688354492188
+        ],
+        [
+          -176.25,
+          27.72157096862793,
+          -529.5618286132812
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_-4-0.glb",
+          "transferBytes": 6292,
+          "geometryBytes": 11160
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61181405132612,
+        "south": -33.41624273483535,
+        "east": -70.60989694864888,
+        "north": -33.414479164465256
+      }
+    },
+    {
+      "id": "halo:-3/-2",
+      "scope": "halo",
+      "bounds": [
+        [
+          -512.908935546875,
+          -3.25,
+          -369.5774230957031
+        ],
+        [
+          -355.0877380371094,
+          36.65327072143555,
+          -168.22085571289062
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--3_-2-0.glb",
+          "transferBytes": 12708,
+          "geometryBytes": 30192
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.6135203512754,
+        "south": -33.41948883319157,
+        "east": -70.61182174868031,
+        "north": -33.41767996604861
+      }
+    },
+    {
+      "id": "halo:-3/2",
+      "scope": "halo",
+      "bounds": [
+        [
+          -498.6468811035156,
+          12.75,
+          368.10369873046875
+        ],
+        [
+          -381.149658203125,
+          34.36005973815918,
+          420.4997253417969
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--3_2-0.glb",
+          "transferBytes": 4192,
+          "geometryBytes": 4784
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.6133668512192,
+        "south": -33.42477733113005,
+        "east": -70.61210224867605,
+        "north": -33.424306668817096
+      }
+    },
+    {
+      "id": "halo:-3/-4",
+      "scope": "halo",
+      "bounds": [
+        [
+          -515.1574096679688,
+          4.75,
+          -595.5447998046875
+        ],
+        [
+          -372.61102294921875,
+          28.231685638427734,
+          -529.5952758789062
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--3_-4-0.glb",
+          "transferBytes": 5784,
+          "geometryBytes": 9080
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61354455121835,
+        "south": -33.41624243435698,
+        "east": -70.61201034880308,
+        "north": -33.41564996522213
+      }
+    },
+    {
+      "id": "halo:-1/-5",
+      "scope": "halo",
+      "bounds": [
+        [
+          -193.69918823242188,
+          8.75,
+          -911.7455444335938
+        ],
+        [
+          14.48980712890625,
+          39.592079162597656,
+          -700.6712036132812
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--1_-5-0.glb",
+          "transferBytes": 13464,
+          "geometryBytes": 33924
+        },
+        {
+          "url": "halo-chunk--1_-5-32.glb",
+          "transferBytes": 6892,
+          "geometryBytes": 13232
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61008475128175,
+        "south": -33.41470553534682,
+        "east": -70.60784404868053,
+        "north": -33.412809264130225
+      }
+    },
+    {
+      "id": "halo:-3/-1",
+      "scope": "halo",
+      "bounds": [
+        [
+          -500.7652893066406,
+          -3.25,
+          -183.8683624267578
+        ],
+        [
+          -444.6738586425781,
+          20.340503692626953,
+          -95.35213470458984
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--3_-1-0.glb",
+          "transferBytes": 3964,
+          "geometryBytes": 3816
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61338965128489,
+        "south": -33.420143432975046,
+        "east": -70.61278594879631,
+        "north": -33.419348266686946
+      }
+    },
+    {
+      "id": "halo:0/-6",
+      "scope": "halo",
+      "bounds": [
+        [
+          -25.76007843017578,
+          10.75,
+          -989.6170654296875
+        ],
+        [
+          68.61126708984375,
+          43.951263427734375,
+          -882.94189453125
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk-0_-6-0.glb",
+          "transferBytes": 4604,
+          "geometryBytes": 5736
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60827725132467,
+        "south": -33.41306803574096,
+        "east": -70.60726154865019,
+        "north": -33.41210966355302
+      }
+    },
+    {
+      "id": "halo:-2/-3",
+      "scope": "halo",
+      "bounds": [
+        [
+          -370.4278259277344,
+          4.25,
+          -548.6152954101562
+        ],
+        [
+          -238.51988220214844,
+          32.73419380187988,
+          -356.33447265625
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--2_-3-0.glb",
+          "transferBytes": 11884,
+          "geometryBytes": 26484
+        },
+        {
+          "url": "halo-chunk--2_-3-32.glb",
+          "transferBytes": 3988,
+          "geometryBytes": 3828
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.61198685142641,
+        "south": -33.41779893396377,
+        "east": -70.61056714875618,
+        "north": -33.41607156508467
+      }
+    },
+    {
+      "id": "halo:-1/-4",
+      "scope": "halo",
+      "bounds": [
+        [
+          -131.17845916748047,
+          9.75,
+          -723.53125
+        ],
+        [
+          -17.52779769897461,
+          30.100000381469727,
+          -697.4320678710938
+        ]
+      ],
+      "horizon": [
+        {
+          "url": "halo-chunk--1_-4-0.glb",
+          "transferBytes": 3888,
+          "geometryBytes": 3828
+        }
+      ],
+      "detail": [],
+      "geographic": {
+        "west": -70.60941185135252,
+        "south": -33.4147346351027,
+        "east": -70.60818864869313,
+        "north": -33.41450016492704
       }
     }
   ],
@@ -902,8 +2351,8 @@
       ],
       "fallback": {
         "url": "tower-fallback.glb",
-        "transferBytes": 3404,
-        "geometryBytes": 1876
+        "transferBytes": 3272,
+        "geometryBytes": 2196
       },
       "height": 300,
       "approximate": true,

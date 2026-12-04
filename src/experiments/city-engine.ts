@@ -1,6 +1,6 @@
 import {
   Box3, CanvasTexture, Color, DirectionalLight, Fog, Frustum, Group, HemisphereLight, IcosahedronGeometry,
-  InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, OrthographicCamera,
+  InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, OrthographicCamera,
   PlaneGeometry, Scene, Texture, TOUCH, MOUSE, Vector3, WebGLRenderer,
   type BufferAttribute, type CompressedTexture, type InterleavedBufferAttribute,
 } from 'three';
@@ -12,7 +12,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 type Asset = { url: string; transferBytes: number; geometryBytes: number };
 type Index = { version: number; district: { origin: [number, number]; targetHeight: number; scale: number };
   atlas: { url: string; bytes: number }; environment: { model: string; data: string };
-  sectors: { id: string; bounds: [[number, number, number], [number, number, number]]; horizon: Asset[]; detail: Asset[] }[];
+  sectors: { id: string; scope?: string; bounds: [[number, number, number], [number, number, number]]; horizon: Asset[]; detail: Asset[] }[];
   contacts: [number, number, number, number][];
   landmarks: { anchor: [number, number]; url: string; fallback?: Asset }[];
 };
@@ -23,13 +23,14 @@ const local = `${import.meta.env.BASE_URL}experimentos/ciudad/`;
 const defaultIndex = new URL(local + 'index.json', location.href).href;
 const targetBudget = 18 * 1024 ** 2;
 
-function dispose(group: Group) {
+function dispose(group: Group, shared?: MeshStandardMaterial) {
   const resources = new Set<{ dispose(): void }>();
   group.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     resources.add(object.geometry);
     if (object instanceof InstancedMesh) resources.add(object);
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      if (material === shared) continue;
       resources.add(material);
       for (const value of Object.values(material)) if (value instanceof Texture) resources.add(value);
     }
@@ -54,6 +55,23 @@ function geometryBytes(group: Group) {
     }
   });
   return [...buffers].reduce((bytes, buffer) => bytes + buffer.byteLength * 2, 0);
+}
+
+function ownedTextureBytes(group: Group) {
+  const sources = new Map<object, number>();
+  group.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      for (const value of Object.values(material)) {
+        if (!(value instanceof Texture) || sources.has(value.source)) continue;
+        const width = Number(value.image?.width), height = Number(value.image?.height);
+        if (width > 0 && height > 0) {
+          sources.set(value.source, Math.ceil(width * height * 8 * (value.generateMipmaps ? 4 / 3 : 1)));
+        }
+      }
+    }
+  });
+  return [...sources.values()].reduce((sum, size) => sum + size, 0);
 }
 
 class SharedKtx extends KTX2Loader {
@@ -82,7 +100,7 @@ class SharedKtx extends KTX2Loader {
 }
 
 async function response(url: string, signal: AbortSignal) {
-  const result = await fetch(url, { signal });
+  const result = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
   if (!result.ok) throw new Error(`HTTP ${result.status}`);
   return result;
 }
@@ -96,9 +114,9 @@ function terrainHeight(terrain: Ground['terrain'], x: number, z: number) {
   return (h[at] * (1 - u) + h[at + 1] * u) * (1 - v) + (h[at + terrain.size] * (1 - u) + h[at + terrain.size + 1] * u) * v;
 }
 
-export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, zoom: number,
+export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, zoom: number, comparison: boolean,
   report: (value: Metrics) => void) {
-  const indexUrl = import.meta.env.VITE_URBAN_SECTOR_INDEX?.trim() || defaultIndex;
+  const indexUrl = new URL(import.meta.env.VITE_URBAN_SECTOR_INDEX?.trim() || defaultIndex, location.href).href;
   const index = await (await response(indexUrl, signal)).json() as Index;
   if (index.version !== 1 || index.sectors.length === 0) throw new Error('Índice urbano incompatible');
   signal.throwIfAborted();
@@ -133,7 +151,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   const retries = new Map<string, { attempts: number; next: number }>();
   const visible = new Set<string>();
   const fine = new Set<string>();
-  const sectors = index.sectors.map((sector) => ({
+  const sectors = index.sectors.filter((sector) => !comparison || sector.scope !== 'halo').map((sector) => ({
     ...sector, box: new Box3(new Vector3(...sector.bounds[0]), new Vector3(...sector.bounds[1])),
   }));
   const coverage = new Box3();
@@ -141,6 +159,20 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   const frustum = new Frustum(), projection = new Matrix4(), size = new Vector3();
   let frame = 0, retryTimer = 0, density = 1, stalled = 0, groundBytes = 0, transfer = 0, decode = 0, memory = 0;
   let groundReady = false, dead = false, groundFailed = false, landmarkReady = false;
+  let facade: MeshStandardMaterial | undefined;
+  function shareFacade(group: Group) {
+    group.traverse((item) => {
+      if (!(item instanceof Mesh) || !(item.material instanceof MeshStandardMaterial)
+        || item.material.name !== 'Atlas Santiago2D') return;
+      const material = item.material;
+      if (!facade) facade = material;
+      else if (material !== facade) {
+        item.material = facade;
+        material.map?.dispose();
+        material.dispose();
+      }
+    });
+  }
   const redraw = () => { if (!dead && !frame) frame = requestAnimationFrame(draw); };
   controls.addEventListener('change', redraw);
 
@@ -158,6 +190,15 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   function installGround(world: Group, groundData: Ground) {
     ground.add(world);
     const { terrain, trees } = groundData;
+    if (!comparison) {
+      // Neutral ground beyond the surveyed mesh. The skyline uses real footprints,
+      // with building foundations clamped to the nearest edge elevation.
+      const backdrop = new Mesh(new PlaneGeometry(coverage.max.x - coverage.min.x + 350,
+        coverage.max.z - coverage.min.z + 350), new MeshLambertMaterial({ color: '#ab977b' }));
+      backdrop.rotation.x = -Math.PI / 2;
+      backdrop.position.set((coverage.min.x + coverage.max.x) / 2, -0.7, (coverage.min.z + coverage.max.z) / 2);
+      ground.add(backdrop);
+    }
     const holder = new Object3D();
     const crowns = new InstancedMesh(new IcosahedronGeometry(1, 1),
       new MeshLambertMaterial({ color: '#617747' }), trees.length);
@@ -187,7 +228,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       contacts.setMatrixAt(i, holder.matrix);
     });
     ground.add(crowns, contacts);
-    groundBytes = geometryBytes(ground) + 64 * 64 * 8;
+    groundBytes = geometryBytes(ground) + ownedTextureBytes(ground);
     groundReady = true;
     redraw();
     const landmark = index.landmarks[0];
@@ -197,7 +238,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
         const [x, z] = landmark.anchor;
         group.position.set(x, terrainHeight(terrain, x, z), z);
         ground.add(group);
-        groundBytes += geometryBytes(group);
+        groundBytes += geometryBytes(group) + ownedTextureBytes(group);
         landmarkReady = true;
         redraw();
       }).catch(() => { redraw(); });
@@ -219,7 +260,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       if (memory + required <= budget) break;
       if (visible.has(key)) continue;
       scene.remove(entry.group);
-      dispose(entry.group);
+      dispose(entry.group, facade);
       cache.delete(key);
       memory -= entry.bytes;
     }
@@ -233,10 +274,11 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     pending.set(key, abort);
     void model(key, abort.signal).then((group) => {
       if (dead) { dispose(group); return; }
+      shareFacade(group);
       const bytes = geometryBytes(group);
       evict(bytes, budget);
       if (memory + bytes > budget) {
-        dispose(group);
+        dispose(group, facade);
         retries.set(key, { attempts: 3, next: Infinity });
         return;
       }
@@ -258,7 +300,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
     const short = Math.min(width, height), span = index.district.scale;
-    const ratio = Math.min(window.devicePixelRatio || 1, density);
+    const ratio = comparison ? 1 : Math.min(window.devicePixelRatio || 1, density);
     if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
@@ -279,7 +321,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     visible.clear();
     let complete = choices.length > 0, visibleSectors = 0, reserved = 0;
     const overhead = canvas.width * canvas.height * 8 + ktx.bytes + groundBytes;
-    const budget = Math.max(2 * 1024 ** 2, targetBudget - overhead);
+    const budget = Math.max(0, targetBudget - overhead);
     for (const sector of choices) {
       sector.box.getSize(size);
       const pixels = Math.max(size.x, size.z) * short * camera.zoom / span;
@@ -293,7 +335,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       if (canRefine) reserved += detailBytes;
       for (const asset of sector.horizon) {
         wanted.set(asset.url, asset);
-        if (!cache.has(asset.url) && !lodReady) lowQueue.push(asset);
+        if (!cache.has(asset.url) && !lodReady && (retries.get(asset.url)?.attempts ?? 0) < 3) lowQueue.push(asset);
       }
       if (canRefine) for (const asset of sector.detail) {
         wanted.set(asset.url, asset);
@@ -362,8 +404,10 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       resize.disconnect();
       controls.dispose();
       for (const abort of pending.values()) abort.abort();
-      for (const entry of cache.values()) dispose(entry.group);
+      for (const entry of cache.values()) dispose(entry.group, facade);
       dispose(ground);
+      facade?.map?.dispose();
+      facade?.dispose();
       ktx.dispose();
       renderer.dispose();
     },

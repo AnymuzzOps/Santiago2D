@@ -23,6 +23,8 @@ test('phase 6 sectors preserve the validated source and refer to one licensed KT
       assert.ok(doc.extensionsRequired.includes('EXT_meshopt_compression'));
       assert.ok(doc.extensionsRequired.includes('KHR_texture_basisu'));
       assert.deepEqual(doc.images.map(({ uri }) => uri), [index.atlas.url]);
+      const facade = doc.materials.find(({ name }) => name === 'Atlas Santiago2D');
+      assert.deepEqual(facade.pbrMetallicRoughness.baseColorTexture, { index: 0 });
       assert.ok(asset.geometryBytes > 0);
     }
   }

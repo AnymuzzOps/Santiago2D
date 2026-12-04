@@ -15,10 +15,10 @@ const geoBytes = await readFile('public/premium/r1/buildings.geojson');
 assert.equal(createHash('sha256').update(geoBytes).digest('hex'), data.dataSha256);
 const geo = JSON.parse(geoBytes);
 const towerId = 2359421898;
-function inside(feature) {
+function inside(feature, padding = 0) {
   const bounds = footprintBounds(feature.geometry);
-  return bounds && bounds.east >= data.bounds.west && bounds.west <= data.bounds.east
-    && bounds.north >= data.bounds.south && bounds.south <= data.bounds.north;
+  return bounds && bounds.east >= data.bounds.west - padding && bounds.west <= data.bounds.east + padding
+    && bounds.north >= data.bounds.south - padding && bounds.south <= data.bounds.north + padding;
 }
 await mkdir(output, { recursive: true });
 
@@ -77,8 +77,10 @@ const anchor = projectLocal([-70.6067915, -33.4169269]);
 let fallback;
 try {
   const dataset = join(scratch, 'pilot.geojson');
+  const haloSource = join(scratch, 'halo.geojson');
   const towerSource = join(scratch, 'tower.geojson');
   await writeFile(dataset, JSON.stringify({ ...geo, features: geo.features.filter((feature) => inside(feature) && feature.id !== towerId) }));
+  await writeFile(haloSource, JSON.stringify({ ...geo, features: geo.features.filter((feature) => !inside(feature) && inside(feature, 0.0027)) }));
   await writeFile(towerSource, JSON.stringify({ ...geo, features: geo.features.filter(({ id }) => id === towerId) }));
   function exportLod(path, directory, lod) {
     const result = spawnSync(process.execPath, ['--experimental-strip-types', 'scripts/export-urban.mjs', path,
@@ -86,12 +88,12 @@ try {
     assert.equal(result.status, 0, result.stderr || result.error?.message);
   }
   function optimize(input, result) {
-    const process = spawnSync(pack, ['-i', input, '-o', result, '-c', '-tc', '-tj', '1'], { encoding: 'utf8' });
+    const process = spawnSync(pack, ['-i', input, '-o', result, '-c', '-tc', '-vtf', '-tj', '1'], { encoding: 'utf8' });
     assert.equal(process.status, 0, process.stderr || process.error?.message);
   }
-  for (const [tier, lod] of [['horizon', 1], ['detail', 2]]) {
+  for (const [tier, lod] of [['horizon', 1], ['detail', 2], ['halo', 1]]) {
     const folder = join(scratch, tier);
-    exportLod(dataset, folder, lod);
+    exportLod(tier === 'halo' ? haloSource : dataset, folder, lod);
     const { chunks } = JSON.parse(await readFile(join(folder, 'manifest.json')));
     for (const chunk of chunks) {
       const input = join(folder, chunk.name);
@@ -102,14 +104,15 @@ try {
       await writeFile(join(output, name), asset);
       const { doc } = splitGlb(asset);
       const geometryBytes = doc.buffers.slice(1).reduce((sum, buffer) => sum + buffer.byteLength, 0);
-      const sector = sectors.get(chunk.cell) ?? { id: chunk.cell, bounds: chunk.bounds.map((point) => [...point]),
-        horizon: [], detail: [] };
+      const cell = tier === 'halo' ? `halo:${chunk.cell}` : chunk.cell;
+      const sector = sectors.get(cell) ?? { id: cell, scope: tier === 'halo' ? 'halo' : 'pilot',
+        bounds: chunk.bounds.map((point) => [...point]), horizon: [], detail: [] };
       for (let i = 0; i < 3; i++) {
         sector.bounds[0][i] = Math.min(sector.bounds[0][i], chunk.bounds[0][i]);
         sector.bounds[1][i] = Math.max(sector.bounds[1][i], chunk.bounds[1][i]);
       }
-      sector[tier].push({ url: name, transferBytes: asset.length, geometryBytes });
-      sectors.set(chunk.cell, sector);
+      sector[tier === 'halo' ? 'horizon' : tier].push({ url: name, transferBytes: asset.length, geometryBytes });
+      sectors.set(cell, sector);
       total += asset.length;
     }
   }

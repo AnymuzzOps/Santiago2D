@@ -9,13 +9,14 @@ export default function City() {
   const params = new URLSearchParams(location.search);
   const preset = params.get('vista') as keyof typeof presets;
   const zoom = presets[preset] ?? 1;
+  const comparison = params.get('comparar') === '1';
   useEffect(() => {
     const controller = new AbortController();
     const started = performance.now();
     void import('./city-engine').then(async ({ startCity }) => {
       if (controller.signal.aborted) return;
       const surface = canvas.current!;
-      const view = await startCity(surface, controller.signal, zoom, (metrics) => {
+      const view = await startCity(surface, controller.signal, zoom, comparison, (metrics) => {
         if (controller.signal.aborted) return;
         const status = metrics.exhausted ? 'Algunos sectores no están disponibles. Se muestra el nivel disponible.'
           : metrics.outside ? 'Límite de los datos disponibles' : metrics.complete ? 'Escena cargada'
@@ -33,7 +34,7 @@ export default function City() {
       engine.current?.dispose();
       engine.current = null;
     };
-  }, [zoom]);
+  }, [zoom, comparison]);
 
   return <main className="engine-lab">
     <header><a href={import.meta.env.BASE_URL}>Santiago2D</a><h1>Providencia en 3D</h1></header>
@@ -47,6 +48,6 @@ export default function City() {
     <p role="status">{status}</p>
     <small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a> ·
       {' '}<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen, USGS y NOAA</a> ·
-      {' '}Modelo interpretativo de la Gran Torre, Santiago2D · CC BY 4.0.</small>
+      {' '}Modelo interpretativo de la Gran Torre, Santiago2D · CC BY 4.0.{!comparison && ' El horizonte usa alturas de terreno estimadas fuera del DEM del piloto.'}</small>
   </main>;
 }

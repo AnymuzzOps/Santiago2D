@@ -45,6 +45,7 @@ try {
               firstMs: Math.round(window.firstContent),
               fullMs: window.firstFull ? Math.round(window.firstFull) : null,
               ...window.labMetrics,
+              framebuffer: Array.from(document.querySelectorAll('.engine-lab canvas')).map(({width,height})=>[width,height])[0],
               transferObserved: performance.getEntriesByType('resource').reduce((sum, item) => sum + item.transferSize, 0),
               resources: performance.getEntriesByType('resource').filter(({ name }) => /\.(glb|ktx2|wasm)(\.gz)?$/.test(name)).length,
             }));
@@ -61,12 +62,13 @@ try {
             await withDeadline(() => page.evaluate(() => new Promise((ready) => requestAnimationFrame((first) => {
               window.panFrames = new Promise((finish) => {
                 const times = [];
-                let last = first;
+                let last = first, emptyFrames = 0;
                 function tick(now) {
                   times.push(now - last);
+                  if (!window.labMetrics?.buildingsReady) emptyFrames++;
                   last = now;
                   if (now - first < 1450 || times.length < 3) requestAnimationFrame(tick);
-                  else finish(times);
+                  else finish({ times, emptyFrames });
                 }
                 requestAnimationFrame(tick);
               });
@@ -80,9 +82,9 @@ try {
               await page.waitForTimeout(70);
             }
             await page.mouse.up();
-            const times = await withDeadline(() => page.evaluate(() => window.panFrames), 20_000, 'Cuadros del gesto');
+            const { times, emptyFrames } = await withDeadline(() => page.evaluate(() => window.panFrames), 20_000, 'Cuadros del gesto');
             times.sort((a, b) => a - b);
-            result.pan = { frames: times.length, p95Ms: Math.round(times[Math.ceil(times.length * 0.95) - 1] * 10) / 10,
+            result.pan = { frames: times.length, emptyFrames, p95Ms: Math.round(times[Math.ceil(times.length * 0.95) - 1] * 10) / 10,
               longFrames: times.filter((ms) => ms > 100).length };
             assert.deepEqual(failures, []);
           } catch (error) {

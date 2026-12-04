@@ -26,3 +26,57 @@ GLTFPack 1.3 nativo con BasisU escribe Meshopt y KTX2. El empaquetador reconstru
 El ensayo con la distribución oficial 0.4.0 se ejecuta sobre el mismo bbox. El adaptador conserva los 325 polígonos verificados, incluidos anillos interiores, y conserva las etiquetas de vías, rampas, puentes y árboles del contexto XML recortado. No vuelve a adquirir el PBF chileno. El contexto vivo de OSM puede diferir del snapshot del PR #39. OSM2World aporta semántica de cubiertas y perfiles viales, pero sus dimensiones por defecto deben distinguirse de medidas registradas. El GLB contiene vértices, materiales y triángulos contabilizados por el ensayo. [OSM2World 0.4.0](https://osm2world.org/blog/2025/01/21/release-0.4.0/)
 
 Para la adopción metropolitana, el proceso reproducible debe conservar el modelo del terreno, costuras, procedencia y presupuestos por tesela. Pages sigue sirviendo el app y el piloto. Un almacenamiento de objetos estático con CORS, HTTPS, claves inmutables y cacheo por versión permite separar los paquetes grandes. Elegir proveedor y coste requiere conocer tráfico, tamaño de catálogo, egress, invalidación y retención. Se propone una prueba técnica antes de contratar.
+
+### Resultado de la conversión
+
+| Entrada o salida | Valor |
+| --- | ---: |
+| Huellas verificadas de entrada | 325 |
+| Vías, puentes, vías peatonales | 357 / 10 / 135 |
+| Árboles y elementos verdes de entrada | 237 / 29 |
+| GLB directo | 157.009.656 B |
+| Mallas, materiales, triángulos | 2.668 / 40 / 913.987 |
+| Tiempo de conversión en Actions | 38,674 s |
+| GLB de inspección optimizado | 7.839.836 B |
+
+SHA-256 del GLB directo: `5978bb934ae1528bd98307815efede57349d53375d8f473b0fe5c9be85ddf4dc`. Las cantidades de entrada describen etiquetas OSM y no certifican la salida de cada objeto. La ejecución registró la relación incompleta `r15533903`. El visor de inspección encuadra el recorte y la exportación puede incluir vías que lo atraviesan. La toma usa la orientación común, con una extensión distinta y sin alineación al DEM de B6. [Conversión y descarga](https://github.com/AnymuzzOps/Santiago2D/actions/runs/47340424800/artifacts/15843042978) · [GLB optimizado](https://github.com/AnymuzzOps/Santiago2D/actions/runs/47340424800/artifacts/15843137928) · [Captura](evidencia-fase6/osm2world.jpg)
+
+**Decisión.** Mantener el generador B6 para el paquete web. Evaluar OSM2World como generador offline de cubiertas, tableros de puente y perfiles de calle y vereda. El ensayo ya permite inspeccionar la forma de cubiertas, espacios verdes y malla viaria. Falta auditar visualmente y por identificador los puentes y veredas exportados, resolver relaciones completas, alinear cotas con el DEM y medir sus mallas por tesela. Los edificios resultantes usan atributos de mapa y materiales estimados. La licencia de OSM2World se verifica aparte de la de los datos ODbL y de los recursos de estilo. El piloto B6 distribuye sus propios activos, con los créditos de su inventario. [Licencia de OSM2World](https://github.com/tordanik/OSM2World/blob/master/LICENSE.txt) · [Licencias B6](../public/experimentos/ciudad/ATTRIBUTION.txt)
+
+## Comparativa reproducible B / B6
+
+En cada imagen B figura a la izquierda y B6 a la derecha. Tres cámaras ortográficas, mismo recorte de 325 huellas, suelo y DEM preparados en el PR #39, dos pasadas con orden alternado y contexto nuevo por visita. El modo comparativo fija el framebuffer en 740 × 740 y 374 × 374 para los perfiles de escritorio y móvil, respectivamente, y excluye los 47 sectores periféricos adicionales de B6. El navegador fue Chromium 156.0.8078.79 sobre ANGLE/Vulkan SwiftShader. Las mediciones móviles emulan pantalla y entrada táctil en la misma máquina.
+
+| Perfil | Panorámica | Intermedia | Cercana |
+| --- | --- | --- | --- |
+| Escritorio | [Captura](evidencia-fase6/escritorio-panoramica.jpg) | [Captura](evidencia-fase6/escritorio-intermedia.jpg) | [Captura](evidencia-fase6/escritorio-cercana.jpg) |
+| Móvil | [Captura](evidencia-fase6/movil-panoramica.jpg) | [Captura](evidencia-fase6/movil-intermedia.jpg) | [Captura](evidencia-fase6/movil-cercana.jpg) |
+
+| Perfil y motor | Primer sector | Detalle seleccionado | Transferencia total | Buffers geom. CPU/GPU | Parseo acumulado | p95 al navegar |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Escritorio B | 0,81 s | 0,81 s | 1,34 MB | 4,59 MB | 116 ms | 183 ms |
+| Escritorio B6 | 1,24 s | 3,05 s | 2,93 MB | 10,98 MB | 1.468 ms | 233 ms |
+| Móvil B | 0,69 s | 0,69 s | 1,29 MB | 2,94 MB | 109 ms | 58 ms |
+| Móvil B6 | 0,90 s | 1,36 s | 1,78 MB | 2,49 MB | 866 ms | 25 ms |
+
+Medianas de seis visitas por combinación. El detalle seleccionado responde al presupuesto de cada motor. B6 conserva más geometría en pantalla, mientras B descarta sectores según su límite. La transferencia suma recursos de toda la página y los buffers geométricos estiman copias CPU/GPU. El parseo acumula tiempo de pared de operaciones que pueden solaparse e incluye la transcodificación en frío. Durante los desplazamientos de prueba ninguno de los motores tuvo muestras sin edificios. La repetición de gestos registró giro, inclinación y zoom alrededor del cursor, además de pinch táctil. Una respuesta HTTP 503 inyectada se recuperó con un reintento. [Datos brutos](evidencia-fase6/mediciones.json) · [Prueba de navegación](evidencia-fase6/navegacion.json)
+
+Las panorámicas muestran la torre integrada en la silueta y mayor continuidad entre manzanas. A media distancia se distinguen mejor la base de los edificios y su contacto con el suelo. Persisten fachadas estimadas y ritmos repetidos. El coste frío de decodificar y refinar eleva la espera y la transferencia en ambos perfiles, y el p95 de escritorio empeora con SwiftShader. El ensayo carece de GPU física y teléfonos reales y de un umbral validado de realismo. Los resultados justifican mantener el motor experimental.
+
+```sh
+npm ci
+npm run build
+npx playwright install chromium
+npm run preview -- --host 127.0.0.1
+# En otra terminal
+PASSES=2 node scripts/measure-city-phase6.mjs http://127.0.0.1:4173/Santiago2D/ /tmp/fase6
+node scripts/check-city-navigation.mjs http://127.0.0.1:4173/Santiago2D/ /tmp/fase6-navegacion.json
+```
+
+Se puede repetir con `SANTIAGO_GPU=1` y `CHROMIUM_PATH` cuando se disponga de Chromium con GPU física. Confirmar el renderer de cada corrida antes de comparar. El estado de producción de Pages conserva su ruta por defecto tras fusionar. Para evaluar B6 se añade `?motor=B6` a la URL publicada.
+
+## Tamaño y siguientes pruebas
+
+Los 24 sectores del núcleo ocupan 1.814.724 bytes en GLB grueso y detallado. Los 47 sectores gruesos periféricos añaden 333.568 bytes y comparten el atlas de 17.981 bytes. Fuera del DEM disponible se usa la cota extrema más cercana como continuidad visual, con aviso en el visor. Esto no mide el peso de licenciados adicionales, terreno ni extensión metropolitana. Un ejercicio de capacidad de 2.000 a 5.000 sectores de densidad y tamaño equivalentes al núcleo estima **151–378 MB de GLB**, antes de sumar el suelo, el DEM y las texturas regionales. Es un escenario de almacenamiento y no un inventario de Santiago. Validar con varios barrios y tamaños de sector antes de fijar presupuestos de catálogo o de egreso.
+
+La siguiente comparación debería separar los costes del primer transcode, la subida de buffers y los fotogramas de panorámica en una GPU real. Para ampliar la cobertura hay que paginar índices por distrito, medir el coste de navegación transfronteriza y preparar continuidad de DEM antes de extender el detalle. En el apartado gráfico conviene contrastar sombras horneadas por tesela y cubiertas semánticas con las mismas cámaras y con inventario individual de modelos y licencias.

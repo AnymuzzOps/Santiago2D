@@ -17,6 +17,6 @@ export type Lab = {
   high: Chunk[];
 };
 export type Navigation = { x: number; y: number; zoom: number };
-export type Metrics = { residentBytes: number; transferredBytes: number; draws: number; triangles?: number; buildingsReady?: boolean; complete?: boolean; decodeMs?: number };
+export type Metrics = { residentBytes: number; transferredBytes: number; draws: number; triangles?: number; buildingsReady?: boolean; complete?: boolean; decodeMs?: number; geometryResidentBytes?: number };
 export const labUrl = `${import.meta.env.BASE_URL}experimentos/providencia/`;
 export const presets = { panoramica: 1, intermedia: 1.6, cercana: 2.5 };

@@ -2,11 +2,12 @@ import {
   Box3, CanvasTexture, Color, DirectionalLight, Fog, Frustum, Group, HemisphereLight, IcosahedronGeometry,
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, OrthographicCamera,
   PlaneGeometry, Scene, Texture, TOUCH, MOUSE, Vector3, WebGLRenderer,
-  type BufferAttribute, type CompressedTexture, type InterleavedBufferAttribute,
+  type CompressedTexture,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { geometryBytes } from './geometry-memory';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 type Asset = { url: string; transferBytes: number; geometryBytes: number };
@@ -18,7 +19,7 @@ type Index = { version: number; district: { origin: [number, number]; targetHeig
 };
 type Ground = { terrain: { size: number; bounds: [number, number, number, number]; heights: number[] }; trees: [number, number][] };
 type Metrics = { residentBytes: number; transferredBytes: number; drawings: number; triangles: number; decodeMs: number;
-  buildingsReady: boolean; complete: boolean; outside: boolean; exhausted: number; visibleSectors: number; pose: { azimuth: number; pitch: number; zoom: number; target: number[] } };
+  geometryResidentBytes: number; buildingsReady: boolean; complete: boolean; outside: boolean; exhausted: number; visibleSectors: number; pose: { azimuth: number; pitch: number; zoom: number; target: number[] } };
 const local = `${import.meta.env.BASE_URL}experimentos/ciudad/`;
 const defaultIndex = new URL(local + 'index.json', location.href).href;
 const targetBudget = 18 * 1024 ** 2;
@@ -36,25 +37,6 @@ function dispose(group: Group, shared?: MeshStandardMaterial) {
     }
   });
   resources.forEach((value) => value.dispose());
-}
-
-// Conservative CPU + GPU buffer reservation. Shared atlas and framebuffer are counted separately.
-function geometryBytes(group: Group) {
-  const buffers = new Set<ArrayBufferLike>();
-  function reserve(attribute: BufferAttribute | InterleavedBufferAttribute) {
-    const array = 'data' in attribute ? attribute.data.array : attribute.array;
-    buffers.add(array.buffer);
-  }
-  group.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    for (const name of Object.keys(object.geometry.attributes)) reserve(object.geometry.getAttribute(name));
-    if (object.geometry.index) reserve(object.geometry.index);
-    if (object instanceof InstancedMesh) {
-      reserve(object.instanceMatrix);
-      if (object.instanceColor) reserve(object.instanceColor);
-    }
-  });
-  return [...buffers].reduce((bytes, buffer) => bytes + buffer.byteLength * 2, 0);
 }
 
 function ownedTextureBytes(group: Group) {
@@ -158,6 +140,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   sectors.forEach(({ box }) => coverage.union(box));
   const frustum = new Frustum(), projection = new Matrix4(), size = new Vector3();
   let frame = 0, retryTimer = 0, density = 1, stalled = 0, groundBytes = 0, transfer = 0, decode = 0, memory = 0;
+  let groundGeometry = 0;
   let groundReady = false, dead = false, groundFailed = false, landmarkReady = false;
   let facade: MeshStandardMaterial | undefined;
   function shareFacade(group: Group) {
@@ -228,7 +211,8 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       contacts.setMatrixAt(i, holder.matrix);
     });
     ground.add(crowns, contacts);
-    groundBytes = geometryBytes(ground) + ownedTextureBytes(ground);
+    groundGeometry = geometryBytes(ground);
+    groundBytes = groundGeometry + ownedTextureBytes(ground);
     groundReady = true;
     redraw();
     const landmark = index.landmarks[0];
@@ -238,7 +222,9 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
         const [x, z] = landmark.anchor;
         group.position.set(x, terrainHeight(terrain, x, z), z);
         ground.add(group);
-        groundBytes += geometryBytes(group) + ownedTextureBytes(group);
+        const bytes = geometryBytes(group);
+        groundGeometry += bytes;
+        groundBytes += bytes + ownedTextureBytes(group);
         landmarkReady = true;
         redraw();
       }).catch(() => { redraw(); });
@@ -374,7 +360,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     stalled = submit > 22 ? stalled + 1 : Math.max(0, stalled - 1);
     if (stalled >= 4) density = 0.8;
     else if (!stalled) density = 1.25;
-    report({ residentBytes: memory + overhead, transferredBytes: transfer, drawings: renderer.info.render.calls,
+    report({ residentBytes: memory + overhead, geometryResidentBytes: memory + groundGeometry, transferredBytes: transfer, drawings: renderer.info.render.calls,
       triangles: renderer.info.render.triangles, decodeMs: decode, buildingsReady: visibleSectors > 0,
       complete: complete && groundReady, outside: target.x < coverage.min.x || target.x > coverage.max.x
         || target.z < coverage.min.z || target.z > coverage.max.z,

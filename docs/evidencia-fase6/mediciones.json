@@ -1,0 +1,930 @@
+{
+  "chromium": "156.0.8078.79",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+  "results": [
+    {
+      "pass": 1,
+      "device": "escritorio",
+      "camera": "panoramica",
+      "motor": "B",
+      "initial": {
+        "firstMs": 954,
+        "fullMs": 954,
+        "residentBytes": 1384616,
+        "geometryResidentBytes": 2976108,
+        "transferredBytes": 546532,
+        "draws": 10,
+        "triangles": 34213,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 121.90000000002328,
+        "elapsedMs": 549.4000000000233,
+        "mode": "B",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 1335333,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 18,
+        "emptyFrames": 0,
+        "p95Ms": 149.9,
+        "longFrames": 9
+      }
+    },
+    {
+      "pass": 1,
+      "device": "escritorio",
+      "camera": "panoramica",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 1317,
+        "fullMs": 2333,
+        "residentBytes": 14974500,
+        "geometryResidentBytes": 8933400,
+        "transferredBytes": 1852063,
+        "drawings": 37,
+        "triangles": 98546,
+        "decodeMs": 1440.2000000001863,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 24,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 1843.3000000000466,
+        "mode": "B6",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 2643145,
+        "resources": 38
+      },
+      "pan": {
+        "frames": 30,
+        "emptyFrames": 0,
+        "p95Ms": 116.6,
+        "longFrames": 3
+      }
+    },
+    {
+      "pass": 1,
+      "device": "escritorio",
+      "camera": "intermedia",
+      "motor": "B",
+      "initial": {
+        "firstMs": 768,
+        "fullMs": 768,
+        "residentBytes": 1834056,
+        "geometryResidentBytes": 4153020,
+        "transferredBytes": 463691,
+        "draws": 8,
+        "triangles": 38973,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 153.90000000002328,
+        "elapsedMs": 348.5,
+        "mode": "B",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 1324133,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 13,
+        "emptyFrames": 0,
+        "p95Ms": 200,
+        "longFrames": 9
+      }
+    },
+    {
+      "pass": 1,
+      "device": "escritorio",
+      "camera": "intermedia",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 1020,
+        "fullMs": 2973,
+        "residentBytes": 18275688,
+        "geometryResidentBytes": 12234588,
+        "transferredBytes": 2330583,
+        "drawings": 33,
+        "triangles": 126451,
+        "decodeMs": 632,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 20,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1.6,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 2491.8000000000466,
+        "mode": "B6",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 3123765,
+        "resources": 45
+      },
+      "pan": {
+        "frames": 16,
+        "emptyFrames": 0,
+        "p95Ms": 366.7,
+        "longFrames": 7
+      }
+    },
+    {
+      "pass": 1,
+      "device": "escritorio",
+      "camera": "cercana",
+      "motor": "B",
+      "initial": {
+        "firstMs": 743,
+        "fullMs": 743,
+        "residentBytes": 3783360,
+        "geometryResidentBytes": 7634388,
+        "transferredBytes": 595923,
+        "draws": 10,
+        "triangles": 51993,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 110.39999999990687,
+        "elapsedMs": 300.4000000000233,
+        "mode": "B",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 1674135,
+        "resources": 10
+      },
+      "pan": {
+        "frames": 13,
+        "emptyFrames": 0,
+        "p95Ms": 183.4,
+        "longFrames": 9
+      }
+    },
+    {
+      "pass": 1,
+      "device": "escritorio",
+      "camera": "cercana",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 1270,
+        "fullMs": 3549,
+        "residentBytes": 17019984,
+        "geometryResidentBytes": 10978884,
+        "transferredBytes": 2142399,
+        "drawings": 28,
+        "triangles": 114848,
+        "decodeMs": 1581.7000000001863,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 16,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 2.5,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 3015.70000000007,
+        "mode": "B6",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 2934081,
+        "resources": 40
+      },
+      "pan": {
+        "frames": 17,
+        "emptyFrames": 0,
+        "p95Ms": 216.7,
+        "longFrames": 7
+      }
+    },
+    {
+      "pass": 1,
+      "device": "movil",
+      "camera": "panoramica",
+      "motor": "B",
+      "initial": {
+        "firstMs": 704,
+        "fullMs": 704,
+        "residentBytes": 291056,
+        "geometryResidentBytes": 1067124,
+        "transferredBytes": 291705,
+        "draws": 9,
+        "triangles": 27362,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 181.79999999993015,
+        "elapsedMs": 220.59999999997672,
+        "mode": "B",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1231082,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 72,
+        "emptyFrames": 0,
+        "p95Ms": 50,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 1,
+      "device": "movil",
+      "camera": "panoramica",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 1007,
+        "fullMs": 1367,
+        "residentBytes": 4554708,
+        "geometryResidentBytes": 1775400,
+        "transferredBytes": 901791,
+        "drawings": 37,
+        "triangles": 35080,
+        "decodeMs": 901.1000000002095,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 24,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 815.1999999999534,
+        "mode": "B6",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1690773,
+        "resources": 31
+      },
+      "pan": {
+        "frames": 86,
+        "emptyFrames": 0,
+        "p95Ms": 16.7,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 1,
+      "device": "movil",
+      "camera": "intermedia",
+      "motor": "B",
+      "initial": {
+        "firstMs": 703,
+        "fullMs": 703,
+        "residentBytes": 1384616,
+        "geometryResidentBytes": 2976108,
+        "transferredBytes": 482224,
+        "draws": 10,
+        "triangles": 34213,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 54.800000000046566,
+        "elapsedMs": 241.79999999993015,
+        "mode": "B",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1270605,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 74,
+        "emptyFrames": 0,
+        "p95Ms": 50,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 1,
+      "device": "movil",
+      "camera": "intermedia",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 940,
+        "fullMs": 1356,
+        "residentBytes": 5273616,
+        "geometryResidentBytes": 2494308,
+        "transferredBytes": 992611,
+        "drawings": 33,
+        "triangles": 41373,
+        "decodeMs": 874.3999999997905,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 20,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1.6,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 824.9000000000233,
+        "mode": "B6",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1780693,
+        "resources": 28
+      },
+      "pan": {
+        "frames": 79,
+        "emptyFrames": 0,
+        "p95Ms": 33.3,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 1,
+      "device": "movil",
+      "camera": "cercana",
+      "motor": "B",
+      "initial": {
+        "firstMs": 681,
+        "fullMs": 681,
+        "residentBytes": 2032764,
+        "geometryResidentBytes": 4272348,
+        "transferredBytes": 576826,
+        "draws": 10,
+        "triangles": 39425,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 182.9000000001397,
+        "elapsedMs": 284.9000000000233,
+        "mode": "B",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1523629,
+        "resources": 9
+      },
+      "pan": {
+        "frames": 52,
+        "emptyFrames": 0,
+        "p95Ms": 83.3,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 1,
+      "device": "movil",
+      "camera": "cercana",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 868,
+        "fullMs": 1582,
+        "residentBytes": 13050768,
+        "geometryResidentBytes": 10271460,
+        "transferredBytes": 2030963,
+        "drawings": 28,
+        "triangles": 108644,
+        "decodeMs": 818.0000000001164,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 16,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 2.5,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 1105.9000000000233,
+        "mode": "B6",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 2821445,
+        "resources": 36
+      },
+      "pan": {
+        "frames": 67,
+        "emptyFrames": 0,
+        "p95Ms": 66.7,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 2,
+      "device": "escritorio",
+      "camera": "panoramica",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 983,
+        "fullMs": 1988,
+        "residentBytes": 14974500,
+        "geometryResidentBytes": 8933400,
+        "transferredBytes": 1852063,
+        "drawings": 37,
+        "triangles": 98546,
+        "decodeMs": 963.7999999998137,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 24,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 1508,
+        "mode": "B6",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 2643145,
+        "resources": 38
+      },
+      "pan": {
+        "frames": 23,
+        "emptyFrames": 0,
+        "p95Ms": 166.6,
+        "longFrames": 4
+      }
+    },
+    {
+      "pass": 2,
+      "device": "escritorio",
+      "camera": "panoramica",
+      "motor": "B",
+      "initial": {
+        "firstMs": 740,
+        "fullMs": 740,
+        "residentBytes": 2631784,
+        "geometryResidentBytes": 5470380,
+        "transferredBytes": 546532,
+        "draws": 10,
+        "triangles": 43661,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 110.19999999995343,
+        "elapsedMs": 284.39999999990687,
+        "mode": "B",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 1334913,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 22,
+        "emptyFrames": 0,
+        "p95Ms": 116.7,
+        "longFrames": 5
+      }
+    },
+    {
+      "pass": 2,
+      "device": "escritorio",
+      "camera": "intermedia",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 1275,
+        "fullMs": 3528,
+        "residentBytes": 18275688,
+        "geometryResidentBytes": 12234588,
+        "transferredBytes": 2330583,
+        "drawings": 33,
+        "triangles": 126451,
+        "decodeMs": 1657.1000000004424,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 20,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1.6,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 3007.899999999907,
+        "mode": "B6",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 3123765,
+        "resources": 45
+      },
+      "pan": {
+        "frames": 13,
+        "emptyFrames": 0,
+        "p95Ms": 350,
+        "longFrames": 6
+      }
+    },
+    {
+      "pass": 2,
+      "device": "escritorio",
+      "camera": "intermedia",
+      "motor": "B",
+      "initial": {
+        "firstMs": 861,
+        "fullMs": 861,
+        "residentBytes": 2337484,
+        "geometryResidentBytes": 5020788,
+        "transferredBytes": 595923,
+        "draws": 9,
+        "triangles": 42260,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 47.5,
+        "elapsedMs": 440.70000000006985,
+        "mode": "B",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 1384304,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 12,
+        "emptyFrames": 0,
+        "p95Ms": 216.6,
+        "longFrames": 8
+      }
+    },
+    {
+      "pass": 2,
+      "device": "escritorio",
+      "camera": "cercana",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 1202,
+        "fullMs": 3124,
+        "residentBytes": 17019984,
+        "geometryResidentBytes": 10978884,
+        "transferredBytes": 2142399,
+        "drawings": 28,
+        "triangles": 114848,
+        "decodeMs": 1495.799999999581,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 16,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 2.5,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 2616.0999999999767,
+        "mode": "B6",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 2934081,
+        "resources": 40
+      },
+      "pan": {
+        "frames": 15,
+        "emptyFrames": 0,
+        "p95Ms": 250,
+        "longFrames": 6
+      }
+    },
+    {
+      "pass": 2,
+      "device": "escritorio",
+      "camera": "cercana",
+      "motor": "B",
+      "initial": {
+        "firstMs": 850,
+        "fullMs": 850,
+        "residentBytes": 1834056,
+        "geometryResidentBytes": 4153020,
+        "transferredBytes": 463691,
+        "draws": 8,
+        "triangles": 38973,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 146.60000000009313,
+        "elapsedMs": 381.4000000000233,
+        "mode": "B",
+        "framebuffer": [
+          740,
+          740
+        ],
+        "transferObserved": 1324133,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 21,
+        "emptyFrames": 0,
+        "p95Ms": 183.3,
+        "longFrames": 7
+      }
+    },
+    {
+      "pass": 2,
+      "device": "movil",
+      "camera": "panoramica",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 865,
+        "fullMs": 1275,
+        "residentBytes": 4554708,
+        "geometryResidentBytes": 1775400,
+        "transferredBytes": 901791,
+        "drawings": 37,
+        "triangles": 35080,
+        "decodeMs": 617.2000000001863,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 24,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 833.6999999999534,
+        "mode": "B6",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1690773,
+        "resources": 31
+      },
+      "pan": {
+        "frames": 86,
+        "emptyFrames": 0,
+        "p95Ms": 16.8,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 2,
+      "device": "movil",
+      "camera": "panoramica",
+      "motor": "B",
+      "initial": {
+        "firstMs": 605,
+        "fullMs": 605,
+        "residentBytes": 398196,
+        "geometryResidentBytes": 1142364,
+        "transferredBytes": 362887,
+        "draws": 10,
+        "triangles": 27647,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 110.50000000023283,
+        "elapsedMs": 208.40000000002328,
+        "mode": "B",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1303516,
+        "resources": 8
+      },
+      "pan": {
+        "frames": 76,
+        "emptyFrames": 0,
+        "p95Ms": 33.3,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 2,
+      "device": "movil",
+      "camera": "intermedia",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 899,
+        "fullMs": 1342,
+        "residentBytes": 5273616,
+        "geometryResidentBytes": 2494308,
+        "transferredBytes": 992611,
+        "drawings": 33,
+        "triangles": 41373,
+        "decodeMs": 857.2999999999302,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 20,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 1.6,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 874.7999999999302,
+        "mode": "B6",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1780693,
+        "resources": 28
+      },
+      "pan": {
+        "frames": 84,
+        "emptyFrames": 0,
+        "p95Ms": 16.8,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 2,
+      "device": "movil",
+      "camera": "intermedia",
+      "motor": "B",
+      "initial": {
+        "firstMs": 689,
+        "fullMs": 689,
+        "residentBytes": 1277476,
+        "geometryResidentBytes": 2900868,
+        "transferredBytes": 482224,
+        "draws": 9,
+        "triangles": 33928,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 48.60000000009313,
+        "elapsedMs": 213,
+        "mode": "B",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1270605,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 66,
+        "emptyFrames": 0,
+        "p95Ms": 66.7,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 2,
+      "device": "movil",
+      "camera": "cercana",
+      "motor": "B6",
+      "initial": {
+        "firstMs": 897,
+        "fullMs": 1646,
+        "residentBytes": 13050768,
+        "geometryResidentBytes": 10271460,
+        "transferredBytes": 2030963,
+        "drawings": 28,
+        "triangles": 108644,
+        "decodeMs": 891.7000000000698,
+        "buildingsReady": true,
+        "complete": true,
+        "outside": false,
+        "exhausted": 0,
+        "visibleSectors": 16,
+        "pose": {
+          "azimuth": 0.5585993153435626,
+          "pitch": 0.7089097064220712,
+          "zoom": 2.5,
+          "target": [
+            74.3298982183225,
+            8.705955851728447,
+            -317.25534198716224
+          ]
+        },
+        "elapsedMs": 1168.3000000000466,
+        "mode": "B6",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 2821445,
+        "resources": 36
+      },
+      "pan": {
+        "frames": 55,
+        "emptyFrames": 0,
+        "p95Ms": 83.3,
+        "longFrames": 0
+      }
+    },
+    {
+      "pass": 2,
+      "device": "movil",
+      "camera": "cercana",
+      "motor": "B",
+      "initial": {
+        "firstMs": 617,
+        "fullMs": 617,
+        "residentBytes": 1834056,
+        "geometryResidentBytes": 4153020,
+        "transferredBytes": 442713,
+        "draws": 8,
+        "triangles": 38973,
+        "buildingsReady": true,
+        "complete": true,
+        "decodeMs": 107.79999999993015,
+        "elapsedMs": 178,
+        "mode": "B",
+        "framebuffer": [
+          374,
+          374
+        ],
+        "transferObserved": 1366584,
+        "resources": 7
+      },
+      "pan": {
+        "frames": 46,
+        "emptyFrames": 0,
+        "p95Ms": 83.4,
+        "longFrames": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "triangles": 913987,
+  "draws": 29,
+  "bounds": [
+    -5963.28076,
+    -3,
+    -982.495483,
+    559.9729181300008,
+    300.00897571,
+    1988.6648018199999
+  ],
+  "modelBytes": 7839836,
+  "chromium": "156.0.8078.79",
+  "camera": "Orthographic, orientation common, centered on the Providencia input bounds"
+}

@@ -1,0 +1,12 @@
+{
+  "chromium": "156.0.8078.79",
+  "cache": {
+    "version": 1,
+    "entries": 33,
+    "index": "http://127.0.0.1:4179/Santiago2D/experimentos/ciudad/index.json",
+    "recovered": true,
+    "offlineIndex": true
+  },
+  "retry": true,
+  "reduced": true
+}

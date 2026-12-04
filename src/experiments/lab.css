@@ -13,3 +13,27 @@
 .engine-lab .lab-controls button { padding: 0.4rem 0.65rem; }
 .engine-lab p { margin: 0.35rem 0; }
 body:has(.engine-lab) { background: #22282a; }
+
+.city-stage { position: relative; }
+.city-loading {
+  position: absolute; inset: 0; display: flex; align-items: flex-end; isolation: isolate;
+  padding: clamp(1rem, 5vw, 3rem); box-sizing: border-box; overflow: hidden;
+  color: #f8f3e9; background: linear-gradient(#151b31 2%, #854b56 53%, #261e33 83%, #181c2a);
+  opacity: 1; transition: opacity 380ms ease, visibility 380ms;
+}
+.city-loading::before, .city-loading::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.city-loading::before {
+  background: linear-gradient(152deg, #bda4a5, #766c93 42%, #2e364f 55%, #282d43 88%);
+  clip-path: polygon(0 54%, 10% 47%, 15% 49%, 26% 36%, 34% 44%, 44% 32%, 47% 35%, 53% 26%, 59% 38%, 67% 30%, 73% 39%, 84% 26%, 94% 42%, 100% 38%, 100% 100%, 0 100%);
+}
+.city-loading::after {
+  background: linear-gradient(#414560 0%, #101725 65%);
+  clip-path: polygon(0 69%, 7% 69%, 7% 62%, 17% 62%, 17% 70%, 23% 70%, 23% 59%, 31% 59%, 31% 66%, 42% 66%, 42% 55%, 46% 55%, 46% 69%, 60% 69%, 60% 43%, 65% 39%, 69% 42%, 69% 67%, 77% 67%, 77% 57%, 83% 55%, 83% 67%, 96% 67%, 96% 58%, 100% 59%, 100% 100%, 0 100%);
+}
+.city-loading.is-ready { opacity: 0; visibility: hidden; pointer-events: none; }
+.city-loading-copy { width: min(100%, 30rem); }
+.city-loading h2 { font-size: clamp(2rem, 7vw, 4rem); letter-spacing: -0.045em; line-height: 1; margin: 0 0 0.65rem; }
+.city-load-progress { display: flex; align-items: center; gap: 0.75rem; font-variant-numeric: tabular-nums; }
+.city-load-progress progress { width: 100%; height: 0.55rem; accent-color: #f4b995; }
+.city-load-progress span { min-width: 3.4rem; text-align: right; }
+@media (prefers-reduced-motion: reduce) { .city-loading { transition: none; } }

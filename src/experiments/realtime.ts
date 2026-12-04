@@ -3,6 +3,7 @@ import {
   InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, MeshStandardMaterial, Object3D,
   OrthographicCamera, PlaneGeometry, Scene, Texture, Vector3, WebGLRenderer,
 } from 'three';
+import { geometryBytes } from './geometry-memory';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { labUrl, type Chunk, type Lab, type Metrics, type Navigation } from './contracts';
 
@@ -35,6 +36,7 @@ async function payload(response: Response) {
 }
 
 export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (value: Metrics) => void, fail: () => void) {
+  const comparison = new URLSearchParams(location.search).get('comparar') === '1';
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const scene = new Scene();
   scene.background = new Color('#22282a');
@@ -59,14 +61,17 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
   }
 
   const loader = new GLTFLoader();
-  const decoded = new Map<string, { group: Group; bytes: number }>();
+  const decoded = new Map<string, { group: Group; bytes: number; geometry: number }>();
   const pending = new Map<string, AbortController>();
   const failed = new Set<string>();
   const visible = new Set<string>();
   const ground = new Group();
   scene.add(ground);
   const setup = new AbortController();
-  let transfer = 0;
+  let transfer = 0, decodeMs = 0;
+  let groundReady = false;
+  let sceneGeometry = 0;
+  let groundGeometry = 0;
   let memory = 0;
   let frame = 0;
   let disposed = false;
@@ -82,6 +87,7 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     ]).then(([asset, data]) => {
       if (disposed) { release(asset.scene); return; }
       ground.add(asset.scene);
+      groundReady = true;
       const terrain = data.terrain as Terrain;
       const [west, north, east, south] = terrain.bounds;
       const trees = (data.trees as [number, number][]).filter(([x, z]) => x >= west && x <= east && z >= north && z <= south).slice(0, 500);
@@ -100,6 +106,7 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
         crowns.computeBoundingSphere();
         ground.add(crowns);
       }
+      groundGeometry = geometryBytes(ground);
       redraw();
     }).catch(() => { if (!disposed) fail(); });
   }
@@ -111,9 +118,13 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     void fetch(labUrl + key, { signal: controller.signal }).then(payload).then(async (bytes) => {
       transfer += chunk.transferBytes;
       if (controller.signal.aborted) return;
+      const started = performance.now();
       const { scene: geometry } = await loader.parseAsync(bytes, labUrl);
+      decodeMs += performance.now() - started;
       if (controller.signal.aborted || disposed) { release(geometry); return; }
-      decoded.set(key, { group: geometry, bytes: chunk.decodedBytes });
+      const size = geometryBytes(geometry);
+      sceneGeometry += size;
+      decoded.set(key, { group: geometry, bytes: chunk.decodedBytes, geometry: size });
       memory += chunk.decodedBytes;
       geometry.visible = false;
       scene.add(geometry);
@@ -158,6 +169,7 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     const wanted = new Set<string>();
     visible.clear();
     let bytes = 0;
+    let complete = true;
     let count = 0;
     for (const [cell, sector] of choices) {
       // Screen-space envelope; hysteresis keeps existing assets while panning.
@@ -198,8 +210,9 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
       release(entry.group);
       decoded.delete(key);
       memory -= entry.bytes;
+      sceneGeometry -= entry.geometry;
     }
-    const ratio = Math.min(window.devicePixelRatio || 1, density);
+    const ratio = comparison ? 1 : Math.min(window.devicePixelRatio || 1, density);
     if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
@@ -210,8 +223,9 @@ export function startRealtime(canvas: HTMLCanvasElement, lab: Lab, metrics: (val
     else slow = Math.max(0, slow - 1);
     if (slow > 4) density = 0.75;
     else if (!slow) density = 1.25;
-    metrics({ residentBytes: memory, transferredBytes: transfer,
-      draws: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+    metrics({ residentBytes: memory, geometryResidentBytes: sceneGeometry + groundGeometry, transferredBytes: transfer,
+      draws: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildingsReady: visible.size > 0,
+      complete: complete && visible.size > 0 && (groundReady || !lab.available.terrain), decodeMs });
   }
 
   const resize = new ResizeObserver(redraw);

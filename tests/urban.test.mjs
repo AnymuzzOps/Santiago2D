@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chunkKey, chooseLod, groundFootprint, origin, projectLocal, readFootprint } from '../src/map/urban/footprints.ts';
+import { chunkKey, chooseLod, groundFootprint, origin, projectedLod, projectLocal, readFootprint } from '../src/map/urban/footprints.ts';
 import { roofSurface } from '../src/map/urban/roofs.ts';
 import { buildChunk } from '../src/map/urban/mesh.ts';
 import { ChunkCache } from '../src/map/urban/cache.ts';
@@ -80,4 +80,14 @@ test('chunk eviction honors resident geometry and releases buffers exactly once'
   assert.equal(cache.get('a'), 'mesh A');
   cache.clear();
   assert.deepEqual(released, ['mesh B','mesh C','mesh A']);
+});
+
+test('projected detail is capped by quality and has separate enter and exit thresholds', () => {
+  assert.equal(projectedLod(100, 'baja', 3), 1);
+  assert.equal(projectedLod(100, 'media', 3), 2);
+  assert.equal(projectedLod(12, 'media', 1), 1);
+  assert.equal(projectedLod(12, 'media', 2), 2);
+  assert.equal(projectedLod(83, 'alta', 2), 3);
+  assert.equal(projectedLod(63, 'alta', 3), 3);
+  assert.equal(projectedLod(61, 'alta', 3), 2);
 });

@@ -1,7 +1,7 @@
 import { MercatorCoordinate, type CustomLayerInterface, type ExpressionSpecification, type Map as MapLibreMap } from 'maplibre-gl';
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Camera, DataTexture, DirectionalLight, DoubleSide,
-  Group, HemisphereLight, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshStandardMaterial, Object3D, Scene, SRGBColorSpace, Texture, WebGLRenderer,
+  Group, HemisphereLight, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, Object3D, Scene, SRGBColorSpace, Texture, WebGLRenderer,
 } from 'three';
 import { sunAzimuth, type Quality } from '../terrain';
 import { canUsePremium, installPremiumSource, removePremiumSource, showPremium } from '../premium/source';
@@ -10,7 +10,7 @@ import { landmarkMatches, readLandmarks, type Landmark } from '../premium/landma
 import { diagnosticsEnabled, type PremiumDiagnostics } from '../premium/diagnostics';
 import { footprintBounds, intersection } from '../premium/district';
 import { ChunkCache } from './cache';
-import { chooseLod, chunkKey, groundFootprint, origin, pilot, projectLocal, readFootprint, type Building, type Footprint, type Lod } from './footprints';
+import { chunkKey, groundFootprint, origin, pilot, projectedLod, projectLocal, readFootprint, type Building, type Footprint, type Lod } from './footprints';
 import { atlasSize, makeAtlas } from './materials';
 import type { MeshChunk } from './mesh';
 
@@ -24,7 +24,8 @@ const transform = new Matrix4().set(scale, 0, 0, root.x, 0, 0, scale, root.y, 0,
 const attributesUrl = import.meta.env.VITE_URBAN_ATTRIBUTES_URL?.trim();
 const premiumUrl = import.meta.env.VITE_PREMIUM_BUILDINGS_URL?.trim()
   || (import.meta.env.SANTIAGO_BUNDLED_PREMIUM ? `${import.meta.env.BASE_URL}premium/r1/buildings.geojson` : undefined);
-const landmarksUrl = import.meta.env.VITE_PREMIUM_LANDMARKS_URL?.trim();
+const landmarksUrl = import.meta.env.VITE_PREMIUM_LANDMARKS_URL?.trim()
+  || (import.meta.env.SANTIAGO_BUNDLED_PREMIUM ? `${import.meta.env.BASE_URL}premium/r1/landmarks.json` : undefined);
 
 function disposeAsset(group: Group) {
   const resources = new Set<{ dispose(): void }>();
@@ -47,13 +48,17 @@ type Reply = { key: string; mesh?: MeshChunk; failed?: boolean };
 export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   const camera = new Camera();
   const scene = new Scene();
+  // Mip level 2 still leaves several texels between adjacent atlas panels.
   const atlas = new DataTexture(makeAtlas(), atlasSize, atlasSize);
   atlas.colorSpace = SRGBColorSpace;
   atlas.magFilter = LinearFilter;
-  atlas.minFilter = LinearFilter;
+  atlas.minFilter = LinearMipmapLinearFilter;
+  atlas.generateMipmaps = true;
   atlas.needsUpdate = true;
   const finish = new DataTexture(makeAtlas(true), atlasSize, atlasSize);
-  finish.magFilter = finish.minFilter = LinearFilter;
+  finish.magFilter = LinearFilter;
+  finish.minFilter = LinearMipmapLinearFilter;
+  finish.generateMipmaps = true;
   finish.needsUpdate = true;
   const surface = new MeshStandardMaterial({
     map: atlas, vertexColors: true, roughness: 0.88, metalness: 0.52,
@@ -72,6 +77,11 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   const active = new Map<string, { key: string; entry: Rendered }>();
   const pending = new Set<string>();
   const failed = new Set<string>();
+  type Entry = NonNullable<ReturnType<typeof readFootprint>>;
+  const premiumIndex = new Map<string, { entry: Entry; source: Footprint }[]>();
+  const terrainCache = new WeakMap<Entry, { revision: number; building: Building }>();
+  let terrainRevision = 0;
+  const previousLod = new Map<string, Exclude<Lod, 0>>();
   let desired = new Map<string, Request>();
   let premiumData: PremiumData | undefined;
   let loadState: PremiumDiagnostics['loading'] = premiumUrl ? 'cargando' : 'sin configurar';
@@ -96,6 +106,14 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   let lastMetric = 0;
   let firstBuild = 0;
   let loadStart = 0;
+  let workerJobs = 0;
+  let selectionMs = 0;
+  let movingFrame = 0;
+  let slowFrames = 0;
+  let deferCloseDetail = false;
+  let refineTimer = 0;
+  let frameSubmissions = 0;
+  let lastView: { center: [number, number]; zoom: number; pitch: number; bearing: number } | undefined;
 
   function install(mesh: MeshChunk): Rendered {
     const geometry = new BufferGeometry();
@@ -184,21 +202,28 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   }
 
   function reconcileLandmarks() {
+    let changed = false;
     const proceduralIds = new Set([...active.values()].flatMap(({ entry }) => entry.ids));
     for (const landmark of displayedLandmarks) {
       if (selectedLandmarks.has(landmark) && !proceduralIds.has(landmark.id)) continue;
       scene.remove(models.get(landmark)!);
       displayedLandmarks.delete(landmark);
+      changed = true;
     }
     for (const [landmark, { center, ground }] of selectedLandmarks) {
       const model = models.get(landmark);
       if (!model || proceduralIds.has(landmark.id)) continue;
-      model.position.set(center[0], ground, center[1]);
+      if (model.position.x !== center[0] || model.position.y !== ground || model.position.z !== center[1]) {
+        model.position.set(center[0], ground, center[1]);
+        changed = true;
+      }
       if (!displayedLandmarks.has(landmark)) {
         scene.add(model);
         displayedLandmarks.add(landmark);
+        changed = true;
       }
     }
+    return changed;
   }
 
   function loadLandmark(landmark: Landmark) {
@@ -217,11 +242,13 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
   }
 
   function reconcile() {
+    let changed = false;
     for (const [cell, current] of active) {
       const request = desired.get(cell);
       if (request && !failed.has(request.key)) continue;
       scene.remove(current.entry.group);
       active.delete(cell);
+      changed = true;
     }
     for (const [cell, request] of desired) {
       const current = active.get(cell);
@@ -231,22 +258,28 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       if (current) scene.remove(current.entry.group);
       active.set(cell, { key: request.key, entry });
       scene.add(entry.group);
+      changed = true;
     }
-    reconcileLandmarks();
+    changed = reconcileLandmarks() || changed;
     publishReplacement();
     for (const { key, buildings, lod } of desired.values()) {
-      if (!worker || pending.size >= 2) break;
+      if (!worker || map.isMoving() || pending.size >= 2) break;
       if (pending.has(key) || failed.has(key) || cache.get(key)) continue;
       pending.add(key);
+      workerJobs++;
       worker.postMessage({ key, buildings, lod });
     }
-    map.triggerRepaint();
+    if (changed) map.triggerRepaint();
   }
 
   function update() {
     timer = 0;
     if (disposed || !map.getStyle()) return;
-    lod = map.getPitch() > 4 ? chooseLod(map.getZoom(), quality, lod) : 0;
+    if (map.isMoving()) return;
+    const started = performance.now();
+    // Geographic coverage and pitch remain coarse gates. Cell LOD is chosen in CSS pixels.
+    const zoomReady = map.getZoom() >= (lod ? 14.65 : 14.85);
+    lod = map.getPitch() >= (lod ? 5 : 8) && zoomReady ? (lod || 1) : 0;
     const view = map.getBounds();
     if (!lod || !worker || view.getWest() > pilot.east || view.getEast() < pilot.west
       || view.getSouth() > pilot.north || view.getNorth() < pilot.south || !map.getSource('santiago')) {
@@ -260,49 +293,69 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     discarded = usingPremium ? 0 : null;
     onScreen = new Set();
     const region = { west: view.getWest(), south: view.getSouth(), east: view.getEast(), north: view.getNorth() };
-    const candidates = usingPremium ? premiumData!.features
-      : map.querySourceFeatures('santiago', { sourceLayer: 'building' }) as Footprint[];
-    const index = new Map<number, NonNullable<ReturnType<typeof readFootprint>>>();
-    const sourceFootprints = new Map<number, Footprint>();
+    const minimum = chunkKey(projectLocal([region.west, region.north])).split('/').map(Number);
+    const maximum = chunkKey(projectLocal([region.east, region.south])).split('/').map(Number);
+    const candidates: { entry?: Entry; source: Footprint }[] = [];
+    if (usingPremium) {
+      for (let x = minimum[0]; x <= maximum[0]; x++) for (let y = minimum[1]; y <= maximum[1]; y++) {
+        candidates.push(...(premiumIndex.get(`${x}/${y}`) ?? []));
+      }
+    } else {
+      for (const source of map.querySourceFeatures('santiago', { sourceLayer: 'building' }) as Footprint[]) {
+        candidates.push({ source });
+      }
+    }
+    const seen = new Set<number>();
+    const canvas = map.getCanvas();
+    const cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2;
+    const selected: { entry: Entry; source: Footprint; distance: number; pixels: number; cell: string }[] = [];
     for (const candidate of candidates) {
-      if (typeof candidate.id !== 'number' || index.has(candidate.id)) continue;
-      const entry = readFootprint(candidate, usingPremium ? undefined : supplemental[candidate.id], usingPremium ? undefined : 14);
+      const id = candidate.source.id;
+      if (typeof id !== 'number' || seen.has(id)) continue;
+      const bounds = footprintBounds(candidate.source.geometry);
+      if (!bounds || !intersection(bounds, region)) continue;
+      const entry = candidate.entry ?? readFootprint(candidate.source, supplemental[id], 14);
       if (!entry) {
-        if (diagnosticsEnabled && discarded !== null) {
-          const bounds = footprintBounds(candidate.geometry);
-          if (bounds && intersection(bounds, region)) discarded++;
-        }
+        if (discarded !== null && diagnosticsEnabled) discarded++;
         continue;
       }
       const [lng, lat] = entry.center;
-      if (lng < pilot.west || lng > pilot.east || lat < pilot.south || lat > pilot.north || !view.contains(entry.center)) continue;
+      if (!usingPremium && (lng < pilot.west || lng > pilot.east || lat < pilot.south || lat > pilot.north)) continue;
       const point = map.project(entry.center);
-      const canvas = map.getCanvas();
-      if (point.x < -70 || point.y < -70 || point.x > canvas.clientWidth + 70 || point.y > canvas.clientHeight + 70) continue;
-      if (diagnosticsEnabled && point.x >= 0 && point.y >= 0 && point.x <= canvas.clientWidth && point.y <= canvas.clientHeight) {
-        onScreen.add(candidate.id);
-      }
-      index.set(candidate.id, entry);
-      sourceFootprints.set(candidate.id, candidate);
+      const cell = chunkKey(projectLocal(entry.center));
+      const padding = active.has(cell) ? 150 : 85;
+      if (point.x < -padding || point.y < -padding || point.x > cx * 2 + padding || point.y > cy * 2 + padding) continue;
+      const near = map.project([bounds.west, bounds.south]);
+      const far = map.project([bounds.east, bounds.north]);
+      const edge = map.project([bounds.east, bounds.south]);
+      const pixels = Math.max(near.dist(edge), edge.dist(far));
+      const visible = point.x >= 0 && point.y >= 0 && point.x <= cx * 2 && point.y <= cy * 2;
+      if (diagnosticsEnabled && visible) onScreen.add(id);
+      const distance = Math.hypot((point.x - cx) / cx, (point.y - cy) / cy) + (visible ? 0 : 2);
+      selected.push({ entry, source: candidate.source, distance, pixels, cell });
+      seen.add(id);
     }
-
-    const center = map.getCenter();
-    const distance = (point: [number, number]) => (point[0] - center.lng) ** 2 + (point[1] - center.lat) ** 2;
-    const selected = [...index.values()].sort((a, b) => distance(a.center) - distance(b.center) || a.building.id - b.building.id);
-    const cells = new Map<string, Building[]>();
+    selected.sort((a, b) => a.distance - b.distance || a.entry.building.id - b.entry.building.id);
+    const cells = new Map<string, { buildings: Building[]; samples: number[] }>();
     let count = 0;
     selectedLandmarks = new Map();
     const byId = new Map(landmarks.filter(({ source }) => source === (usingPremium ? 'osm' : 'vector')).map((entry) => [entry.id, entry]));
     const terrain = Boolean(map.getTerrain());
-    for (const entry of selected) {
-      const position = projectLocal(entry.center);
-      const cell = chunkKey(position);
+    for (const { entry, source, cell, pixels } of selected) {
       if (cells.size >= chunkLimit && !cells.has(cell)) continue;
-      const building = terrain ? groundFootprint(entry, (point) => map.queryTerrainElevation(point)) : entry.building;
+      let building = entry.building;
+      if (terrain) {
+        const cached = terrainCache.get(entry);
+        if (cached?.revision === terrainRevision) building = cached.building;
+        else {
+          building = groundFootprint(entry, (point) => map.queryTerrainElevation(point));
+          if (building.ground !== 0) terrainCache.set(entry, { revision: terrainRevision, building });
+        }
+      }
       // During DEM streaming the map retains the cartographic extrusion until data exists.
       if (terrain && building.ground === 0) continue;
-      const landmark = lod >= 2 ? byId.get(building.id) : undefined;
-      if (landmark && landmarkMatches(landmark, sourceFootprints.get(building.id)!, usingPremium ? 'osm' : 'vector')) {
+      const landmark = pixels >= 13 ? byId.get(building.id) : undefined;
+      if (landmark && landmarkMatches(landmark, source, usingPremium ? 'osm' : 'vector')) {
         loadLandmark(landmark);
         if (models.get(landmark)) {
           selectedLandmarks.set(landmark, { center: projectLocal(landmark.anchor), ground: building.ground + building.bottom });
@@ -310,29 +363,69 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
           continue;
         }
       }
-      const list = cells.get(cell) ?? [];
-      list.push(building);
+      const list = cells.get(cell) ?? { buildings: [], samples: [] };
+      list.buildings.push(building);
+      list.samples.push(pixels);
       cells.set(cell, list);
       if (++count === budgets[quality]) break;
     }
     const next = new Map<string, Request>();
-    for (const [cell, buildings] of cells) {
+    lod = 1;
+    const tier = deferCloseDetail && quality === 'alta' ? 'media' : quality;
+    for (const [cell, { buildings, samples }] of cells) {
+      samples.sort((a, b) => a - b);
+      const current = active.get(cell)?.key === desired.get(cell)?.key ? desired.get(cell)?.lod : undefined;
+      const level = projectedLod(samples[Math.floor(samples.length * 0.7)], current === 3 ? quality : tier, previousLod.get(cell));
+      previousLod.set(cell, level);
+      lod = Math.max(lod, level) as Lod;
+      buildings.sort((a, b) => a.id - b.id);
       const geometrySignature = buildings.map((b) => [b.id, b.ground, b.foundation, b.height, b.roof, b.family, b.color, b.facade, b.roofMaterial, b.rise, b.orientation, b.bottom, b.floors]);
-      const key = `${usingPremium ? "osm" : "vector"}:${cell}:${lod}:${JSON.stringify(geometrySignature)}`;
-      next.set(cell, { key, buildings, lod });
+      const key = `${usingPremium ? "osm" : "vector"}:${cell}:${level}:${JSON.stringify(geometrySignature)}`;
+      next.set(cell, { key, buildings, lod: level });
     }
+    for (const cell of previousLod.keys()) if (!next.has(cell)) previousLod.delete(cell);
+    selectionMs = performance.now() - started;
+    const center = map.getCenter();
+    lastView = { center: [center.lng, center.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
     desired = next;
     const keys = new Set([...desired.values()].map(({ key }) => key));
     for (const key of failed) if (!keys.has(key)) failed.delete(key);
     reconcile();
   }
 
+  function finishMove() {
+    movingFrame = 0;
+    deferCloseDetail = slowFrames >= 8;
+    slowFrames = 0;
+    window.clearTimeout(refineTimer);
+    if (deferCloseDetail) refineTimer = window.setTimeout(() => {
+      deferCloseDetail = false;
+      schedule();
+    }, 650);
+    if (usingPremium && active.size && lastView && !deferCloseDetail
+      && Math.abs(map.getZoom() - lastView.zoom) < 0.09 && Math.abs(map.getPitch() - lastView.pitch) < 2
+      && Math.abs(map.getBearing() - lastView.bearing) < 2) {
+      const point = map.project(lastView.center), canvas = map.getCanvas();
+      if (Math.hypot(point.x - canvas.clientWidth / 2, point.y - canvas.clientHeight / 2) < 45) {
+        reconcile();
+        return;
+      }
+    }
+    schedule();
+  }
+
   function schedule() {
     if (!timer) timer = window.setTimeout(update, 120);
   }
 
+  function refreshTerrain() {
+    terrainRevision++;
+    schedule();
+  }
+
   const handleCoverage = (event: { sourceId?: string; tile?: unknown }) => {
-    if (event.sourceId === premiumSource || (event.tile && (event.sourceId === 'santiago' || event.sourceId === 'santiago-dem'))) schedule();
+    if (event.tile && event.sourceId === 'santiago-dem') refreshTerrain();
+    else if (event.sourceId === premiumSource || (event.tile && event.sourceId === 'santiago')) schedule();
   };
 
   function leavePremiumOutsideCoverage() {
@@ -389,9 +482,10 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
         return;
       }
       loadStart = performance.now();
-      map.on('moveend', schedule);
+      map.on('moveend', finishMove);
       map.on('move', leavePremiumOutsideCoverage);
-      map.on('terrain', schedule);
+      map.on('terrain', refreshTerrain);
+      map.on('resize', schedule);
       map.on('sourcedata', handleCoverage);
       if (attributesUrl) {
         void loadJson(attributesUrl).then((data) => {
@@ -406,6 +500,14 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
           if (disposed) return;
           premiumData = validatePremiumData(data);
           if (!premiumData) throw new Error('GeoJSON premium inválido');
+          for (const source of premiumData.features) {
+            const entry = readFootprint(source);
+            if (!entry) continue;
+            const cell = chunkKey(projectLocal(entry.center));
+            const bucket = premiumIndex.get(cell) ?? [];
+            bucket.push({ entry, source });
+            premiumIndex.set(cell, bucket);
+          }
           loadState = 'disponible';
           schedule();
         }).catch((error: unknown) => {
@@ -429,8 +531,14 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
     render(_gl, input) {
       if (!active.size && !displayedLandmarks.size) return;
       camera.projectionMatrix.fromArray(input.defaultProjectionData.mainMatrix).multiply(transform);
+      const frameStarted = performance.now();
+      if (map.isMoving()) {
+        if (movingFrame && frameStarted - movingFrame > (quality === 'alta' ? 25 : 42)) slowFrames++;
+        movingFrame = frameStarted;
+      }
       renderer.resetState();
       renderer.render(scene, camera);
+      frameSubmissions++;
       const now = performance.now();
       if (now - lastMetric > 500) {
         lastMetric = now;
@@ -439,9 +547,10 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
           footprintSource: usingPremium ? 'osm' : 'vector',
           landmarkModels: [...displayedLandmarks].map(({ name, approximate, license, reference }) => ({ name, approximate, license, reference })),
           drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
-          activeBytes: atlasSize * atlasSize * 8 + [...active.values()].reduce((n, { entry }) => n + entry.bytes, 0),
+          activeBytes: Math.ceil(atlasSize * atlasSize * 8 * 4 / 3) + [...active.values()].reduce((n, { entry }) => n + entry.bytes, 0),
           generationMs: [...active.values()].reduce((n, { entry }) => n + entry.millis, 0),
           firstChunkMs: firstBuild,
+          workerJobs, selectionMs, frameSubmissions, renderSubmitMs: now - frameStarted,
         } }));
       }
     },
@@ -449,11 +558,13 @@ export function createUrbanLayer(quality: Quality): CustomLayerInterface {
       disposed = true;
       window.clearTimeout(timer);
       window.clearTimeout(reconcileTimer);
+      window.clearTimeout(refineTimer);
       workerController.abort();
       worker?.terminate();
-      map.off('moveend', schedule);
+      map.off('moveend', finishMove);
       map.off('move', leavePremiumOutsideCoverage);
-      map.off('terrain', schedule);
+      map.off('terrain', refreshTerrain);
+      map.off('resize', schedule);
       map.off('sourcedata', handleCoverage);
       clearDetail();
       updateSource(false);

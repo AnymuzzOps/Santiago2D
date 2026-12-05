@@ -1,0 +1,75 @@
+name: Compare Premium Graphics
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/map/**'
+      - 'src/components/VegetationLayer.tsx'
+      - 'public/premium/**'
+      - 'scripts/compare-providencia.mjs'
+      - '.github/workflows/compare-premium.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'desarrollo/lod-costanera'
+    name: ${{ matrix.scene }} · ${{ matrix.device }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [panoramica, barrio, cercana]
+        device: [escritorio, movil]
+    env:
+      VITE_TILE_URL: https://tiles.stadiamaps.com/data/openmaptiles.json
+      VITE_DEM_PROVIDER: mapzen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build both revisions and verify the same OSM bytes
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/premium-before" "$BASE_REVISION"
+          cmp public/premium/r1/buildings.geojson "$RUNNER_TEMP/premium-before/public/premium/r1/buildings.geojson"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/premium-before/node_modules"
+          npm --prefix "$RUNNER_TEMP/premium-before" run build
+          npm run build
+      - run: npx --no-install playwright install --with-deps --no-shell chromium
+      - name: Verify Stadia and DEM and capture both revisions
+        env:
+          SANTIAGO_STADIA_KEY: ${{ secrets.STADIA_API_KEY }}
+          SANTIAGO_SCENE: ${{ matrix.scene }}
+          SANTIAGO_DEVICE: ${{ matrix.device }}
+          SANTIAGO_PASSES: '3'
+        run: |
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4178 --strictPort &
+          after=$!
+          node node_modules/vite/bin/vite.js preview "$RUNNER_TEMP/premium-before" --host 127.0.0.1 --port 4177 --strictPort &
+          before=$!
+          trap 'kill "$before" "$after" 2>/dev/null || true' EXIT
+          for port in 4177 4178; do
+            curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$port/Santiago2D/" -o /dev/null
+          done
+          node scripts/compare-providencia.mjs http://127.0.0.1:4177/Santiago2D/ http://127.0.0.1:4178/Santiago2D/ comparison
+      - name: Publish comparisons and measurements
+        if: '!cancelled()'
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparacion-${{ matrix.scene }}-${{ matrix.device }}
+          path: comparison/
+          if-no-files-found: warn
+          retention-days: 14

@@ -41,7 +41,7 @@ test('OSM drawing switches only after source readiness and full viewport coverag
   assert.equal(canUsePremium(map, source, true), false);
   const opacity = {};
   showPremium({...map, setPaintProperty:(id, field, value) => { if (field.endsWith('opacity')) opacity[id]=value; }}, true);
-  assert.deepEqual(opacity, {'buildings-simplified':0,'diorama-buildings-volume':0,'premium-footprints':1,'premium-extrusions':1});
+  assert.deepEqual(opacity, {'buildings-simplified':0,'diorama-buildings-volume':0,'premium-footprints':1,'premium-extrusions':1,'premium-contact-occlusion':0.23});
 });
 
 test('landmarks require provenance, a matching source and an anchor in the exact footprint', () => {

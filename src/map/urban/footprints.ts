@@ -147,3 +147,9 @@ export function groundFootprint(entry: NonNullable<ReturnType<typeof readFootpri
     foundation: elevations.length ? Math.round(Math.min(...elevations) * 2) / 2 : 0,
   };
 }
+
+export function projectedLod(pixels: number, quality: 'baja' | 'media' | 'alta', previous: Lod = 0): 1 | 2 | 3 {
+  if (quality === 'baja') return 1;
+  if (quality === 'alta' && pixels >= (previous === 3 ? 62 : 82)) return 3;
+  return pixels >= (previous >= 2 ? 9 : 13) ? 2 : 1;
+}

@@ -1,0 +1,60 @@
+name: Medir Santiago Next
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: santiago-next-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'desarrollo/santiago-next'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Medir con el mismo recorte y las mismas cámaras
+        env:
+          PROFILE: '1'
+          PASSES: '2'
+          CAMERAS: panoramica,cercana
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/santiago-next-preview.log 2>&1 &
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/Santiago2D/ -o /dev/null
+          node scripts/measure-city-phase7.mjs http://127.0.0.1:4173/Santiago2D/ evidencia-fase7/comparacion
+          cat evidencia-fase7/comparacion/resumen.md
+      - name: Aislar costes de dibujo en B7
+        if: ${{ !cancelled() && hashFiles('evidencia-fase7/comparacion/mediciones.json') != '' }}
+        env:
+          ISOLATE: '1'
+          PASSES: '2'
+          CAMERAS: cercana
+        run: |
+          if ! curl --fail --silent http://127.0.0.1:4173/Santiago2D/ -o /dev/null; then
+            npm run preview -- --host 127.0.0.1 > /tmp/santiago-next-isolation-preview.log 2>&1 &
+          fi
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/Santiago2D/ -o /dev/null
+          node scripts/measure-city-phase7.mjs http://127.0.0.1:4173/Santiago2D/ evidencia-fase7/aislamiento
+          cat evidencia-fase7/aislamiento/resumen.md
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: santiago-next-swiftshader
+          path: evidencia-fase7/
+          if-no-files-found: warn

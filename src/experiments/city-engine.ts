@@ -2,30 +2,33 @@ import {
   Box3, CanvasTexture, Color, DirectionalLight, Fog, Frustum, Group, HemisphereLight, IcosahedronGeometry,
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, OrthographicCamera,
   PlaneGeometry, Scene, Texture, TOUCH, MOUSE, Vector3, WebGLRenderer,
-  type CompressedTexture,
+  type CompressedTexture, type Material,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { profiles, sectorGrid, type LoadState, type Quality } from './city-streaming';
+import { makeGroves, projectContactShadows } from './next-visual';
 import { geometryBytes } from './geometry-memory';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+export type NextExperiment = { isolate?: 'no-contact' | 'no-trees' | 'half-resolution' | 'coarse' | 'legacy-material' };
 type Asset = { url: string; transferBytes: number; geometryBytes: number };
 type Index = { version: number; district: { origin: [number, number]; targetHeight: number; scale: number };
   atlas: { url: string; bytes: number }; environment: { model: string; data: string };
   sectors: { id: string; scope?: string; bounds: [[number, number, number], [number, number, number]]; horizon: Asset[]; detail: Asset[] }[];
+  territory?: { surface?: string };
   contacts: [number, number, number, number][];
   landmarks: { anchor: [number, number]; url: string; fallback?: Asset }[];
 };
 type Ground = { terrain: { size: number; bounds: [number, number, number, number]; heights: number[] }; trees: [number, number][] };
 type Metrics = { residentBytes: number; transferredBytes: number; drawings: number; triangles: number; decodeMs: number;
-  geometryResidentBytes: number; buildingsReady: boolean; complete: boolean; outside: boolean; exhausted: number; visibleSectors: number; installMs?: number; shaderMs?: number; submitMs?: number; selections?: number; reloads?: number; prepMs?: number; pose: { azimuth: number; pitch: number; zoom: number; target: number[] } };
+  geometryResidentBytes: number; buildingsReady: boolean; complete: boolean; outside: boolean; exhausted: number; visibleSectors: number; installMs?: number; shaderMs?: number; submitMs?: number; selections?: number; reloads?: number; prepMs?: number; renderMs?: number; renderedFrames?: number; planningMs?: number; internalResolution?: [number, number]; pose: { azimuth: number; pitch: number; zoom: number; target: number[] } };
 const local = `${import.meta.env.BASE_URL}experimentos/ciudad/`;
 const defaultIndex = new URL(local + 'index.json', location.href).href;
 const targetBudget = 18 * 1024 ** 2;
 
-function dispose(group: Group, shared?: MeshStandardMaterial) {
+function dispose(group: Group, shared?: Material) {
   const resources = new Set<{ dispose(): void }>();
   group.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -88,6 +91,19 @@ async function response(url: string, signal: AbortSignal) {
   return result;
 }
 
+async function recoverResponse(url: string, signal: AbortSignal) {
+  let last: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    signal.throwIfAborted();
+    try { return await response(url, signal); } catch (error) {
+      last = error;
+      if (attempt === 2 || signal.aborted) break;
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 300 * 2 ** attempt));
+    }
+  }
+  throw last;
+}
+
 function terrainHeight(terrain: Ground['terrain'], x: number, z: number) {
   const [west, north, east, south] = terrain.bounds, edge = terrain.size - 1;
   const gx = Math.max(0, Math.min(edge, (x - west) / (east - west) * edge));
@@ -98,16 +114,21 @@ function terrainHeight(terrain: Ground['terrain'], x: number, z: number) {
 }
 
 export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, zoom: number, comparison: boolean,
-  report: (value: Metrics) => void, optimized?: { quality: Quality; margin: number; update(value: LoadState): void }) {
-  const indexUrl = new URL(import.meta.env.VITE_URBAN_SECTOR_INDEX?.trim() || defaultIndex, location.href).href;
-  const index = await (await response(indexUrl, signal)).json() as Index;
+  report: (value: Metrics) => void, optimized?: { quality: Quality; margin: number; update(value: LoadState): void; next?: NextExperiment }) {
+  const nextEngine = optimized?.next;
+  const isolation = nextEngine?.isolate;
+  const nextIndex = import.meta.env.DEV ? defaultIndex : local + 'b7-index.json';
+  const indexUrl = new URL(nextEngine ? nextIndex : import.meta.env.VITE_URBAN_SECTOR_INDEX?.trim() || defaultIndex, location.href).href;
+  const indexResponse = nextEngine ? recoverResponse : response;
+  const index = await (await indexResponse(indexUrl, signal)).json() as Index;
   if (index.version !== 1 || index.sectors.length === 0) throw new Error('Índice urbano incompatible');
   signal.throwIfAborted();
   const resolve = (path: string) => new URL(path, indexUrl).href;
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const scene = new Scene();
-  scene.background = new Color('#b3b9b8');
-  scene.fog = new Fog('#b3b9b8', 1050, 2200);
+  const sky = nextEngine ? '#c4d2d0' : '#b3b9b8';
+  scene.background = new Color(sky);
+  scene.fog = new Fog(sky, 1050, 2200);
   const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 2800);
   const center = new Vector3(index.district.origin[0], index.district.targetHeight, index.district.origin[1]);
   const eye = new Vector3(150, 330, 240).normalize().multiplyScalar(950);
@@ -125,7 +146,8 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   const boot = [true, false, false, false, false, false, false];
   const initial = new Set<string>();
   const loadedOnce = new Set<string>();
-  let submitMs = 0;
+  let submitMs = 0, renderedFrames = 0, planningMs = 0, renderMs = 0;
+  let needsPaint = true;
   let initialCount = 0, installMs = 0, shaderMs = 0, selections = 0, reloads = 0, prepMs = 0;
   const bootStart = performance.now();
   let bootWarning: string | undefined, reduced = false, warming = false, warmDone = false;
@@ -138,9 +160,9 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     warning: bootWarning, reduced });
   if (optimized) { controls.enabled = false; emit(); }
 
-  const sun = new DirectionalLight('#fff1d8', 2.45);
+  const sun = new DirectionalLight(nextEngine ? '#fff3df' : '#fff1d8', nextEngine ? 2.18 : 2.45);
   sun.position.set(-30, 42, -30);
-  scene.add(sun, new HemisphereLight('#dce9f4', '#ad947b', 1.35));
+  scene.add(sun, new HemisphereLight(nextEngine ? '#d1e6ff' : '#dce9f4', nextEngine ? '#ab8468' : '#ad947b', 1.35));
   const ground = new Group();
   scene.add(ground);
   if (optimized) {
@@ -176,7 +198,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   const retries = new Map<string, { attempts: number; next: number }>();
   const visible = new Set<string>();
   const fine = new Set<string>();
-  const sectors = index.sectors.filter((sector) => !comparison || sector.scope !== 'halo').map((sector) => ({
+  const sectors = index.sectors.filter((sector) => !comparison || (nextEngine ? sector.scope === 'pilot' : sector.scope !== 'halo')).map((sector) => ({
     ...sector, box: new Box3(new Vector3(...sector.bounds[0]), new Vector3(...sector.bounds[1])),
   }));
   const coverage = new Box3();
@@ -184,6 +206,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   const frustum = new Frustum(), projection = new Matrix4(), size = new Vector3();
   let frame = 0, retryTimer = 0, density = 1, stalled = 0, groundBytes = 0, transfer = 0, decode = 0, memory = 0;
   let groundGeometry = 0;
+  let territoryFailed = false;
   let groundReady = false, dead = false, groundFailed = false, landmarkReady = false;
   const detailAssets = new Set(optimized ? sectors.flatMap((sector) => sector.detail.map(({ url }) => url)) : []);
   const grid = optimized ? sectorGrid(sectors) : undefined;
@@ -192,24 +215,31 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   let planTimer = 0, selectionTarget = new Vector3(), plannedZoom = zoom;
   const velocity = new Vector3();
   let choices: typeof sectors = [], neighbors: typeof sectors = [];
-  let snapshot = { complete: false, visibleSectors: 0, exhausted: 0 };
-  let facade: MeshStandardMaterial | undefined;
+  let snapshot = { complete: false, coarseComplete: false, visibleSectors: 0, exhausted: 0 };
+  let contactMask: CanvasTexture | undefined;
+  let facade: MeshLambertMaterial | MeshStandardMaterial | undefined;
   function shareFacade(group: Group) {
     group.traverse((item) => {
       if (!(item instanceof Mesh) || !(item.material instanceof MeshStandardMaterial)
         || item.material.name !== 'Atlas Santiago2D') return;
       const material = item.material;
-      if (!facade) facade = material;
-      else if (material !== facade) {
-        item.material = facade;
-        material.map?.dispose();
+      if (!facade && nextEngine && isolation !== 'legacy-material') {
+        facade = new MeshLambertMaterial({ map: material.map, color: material.color, vertexColors: material.vertexColors,
+          side: material.side });
+        material.dispose();
+      } else if (!facade) {
+        facade = material;
+      } else if (material !== facade) {
+        if (material.map !== facade.map) material.map?.dispose();
         material.dispose();
       }
+      item.material = facade;
     });
   }
   const redraw = () => { if (!dead && !frame) frame = requestAnimationFrame(draw); };
   controls.addEventListener('change', () => {
     cameraDirty = true;
+    needsPaint = true;
     if (boot[6]) {
       lastMotion = performance.now();
       window.clearTimeout(restoreTimer);
@@ -225,8 +255,9 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     redraw();
   });
 
-  async function model(path: string, abort: AbortSignal) {
-    const bytes = await (await response(resolve(path), abort)).arrayBuffer();
+  async function model(path: string, abort: AbortSignal, reliable = false) {
+    const fetchModel = reliable && nextEngine ? recoverResponse : response;
+    const bytes = await (await fetchModel(resolve(path), abort)).arrayBuffer();
     transfer += bytes.byteLength;
     abort.throwIfAborted();
     const started = performance.now();
@@ -241,7 +272,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     boot[2] = true;
     emit();
     const { terrain, trees } = groundData;
-    if (!comparison) {
+    if (!comparison && (!nextEngine || !index.territory?.surface)) {
       // Neutral ground beyond the surveyed mesh. The skyline uses real footprints,
       // with building foundations clamped to the nearest edge elevation.
       const backdrop = new Mesh(new PlaneGeometry(coverage.max.x - coverage.min.x + 350,
@@ -250,38 +281,44 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       backdrop.position.set((coverage.min.x + coverage.max.x) / 2, -0.7, (coverage.min.z + coverage.max.z) / 2);
       ground.add(backdrop);
     }
-    const holder = new Object3D();
-    const crowns = new InstancedMesh(new IcosahedronGeometry(1, 1),
-      new MeshLambertMaterial({ color: '#617747' }), trees.length);
-    const shade = document.createElement('canvas');
-    shade.width = shade.height = 64;
-    const context = shade.getContext('2d')!;
-    const gradient = context.createRadialGradient(32, 32, 4, 32, 32, 31);
-    gradient.addColorStop(0, 'rgba(44, 34, 26, 0.45)');
-    gradient.addColorStop(1, 'rgba(44, 34, 26, 0)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 64, 64);
-    const contacts = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
-      map: new CanvasTexture(shade), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
-    }), index.contacts.length);
-    trees.forEach(([x, z], i) => {
-      const height = 4 + (i % 7) * 0.34;
-      holder.position.set(x, terrainHeight(terrain, x, z) + height * 0.69, z);
-      holder.scale.set(height * 0.24, height * 0.36, height * 0.21);
-      holder.updateMatrix();
-      crowns.setMatrixAt(i, holder.matrix);
-    });
-    holder.rotation.x = -Math.PI / 2;
-    index.contacts.forEach(([x, z, width, depth], i) => {
-      holder.position.set(x + 2.8, terrainHeight(terrain, x, z) + 0.16, z + 2.8);
-      holder.scale.set(width * 1.18, depth * 1.18, 1);
-      holder.updateMatrix();
-      contacts.setMatrixAt(i, holder.matrix);
-    });
-    ground.add(crowns, contacts);
+    if (nextEngine) {
+      if (isolation !== 'no-contact') contactMask = projectContactShadows(world, index.contacts, terrain.bounds);
+      if (isolation !== 'no-trees') ground.add(makeGroves(trees, (x, z) => terrainHeight(terrain, x, z)));
+    } else {
+      const holder = new Object3D();
+      const crowns = new InstancedMesh(new IcosahedronGeometry(1, 1),
+        new MeshLambertMaterial({ color: '#617747' }), trees.length);
+      const shade = document.createElement('canvas');
+      shade.width = shade.height = 64;
+      const context = shade.getContext('2d')!;
+      const gradient = context.createRadialGradient(32, 32, 4, 32, 32, 31);
+      gradient.addColorStop(0, 'rgba(44, 34, 26, 0.45)');
+      gradient.addColorStop(1, 'rgba(44, 34, 26, 0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 64, 64);
+      const contacts = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
+        map: new CanvasTexture(shade), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
+      }), index.contacts.length);
+      trees.forEach(([x, z], i) => {
+        const height = 4 + (i % 7) * 0.34;
+        holder.position.set(x, terrainHeight(terrain, x, z) + height * 0.69, z);
+        holder.scale.set(height * 0.24, height * 0.36, height * 0.21);
+        holder.updateMatrix();
+        crowns.setMatrixAt(i, holder.matrix);
+      });
+      holder.rotation.x = -Math.PI / 2;
+      index.contacts.forEach(([x, z, width, depth], i) => {
+        holder.position.set(x + 2.8, terrainHeight(terrain, x, z) + 0.16, z + 2.8);
+        holder.scale.set(width * 1.18, depth * 1.18, 1);
+        holder.updateMatrix();
+        contacts.setMatrixAt(i, holder.matrix);
+      });
+      ground.add(crowns, contacts);
+    }
     if (optimized) ground.updateMatrixWorld(true);
     groundGeometry = geometryBytes(ground);
-    groundBytes = groundGeometry + ownedTextureBytes(ground);
+    groundBytes = groundGeometry + ownedTextureBytes(ground) + (contactMask ? 2 * 512 * 512 * 4 * 4 / 3 : 0);
+    needsPaint = true;
     groundReady = true;
     boot[4] = true;
     planDirty = true;
@@ -289,7 +326,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     redraw();
     const landmark = index.landmarks[0];
     if (landmark) {
-      void model(landmark.url, signal).then((group) => {
+      void model(landmark.url, signal, true).then((group) => {
         if (dead) { dispose(group); return; }
         const [x, z] = landmark.anchor;
         group.position.set(x, terrainHeight(terrain, x, z), z);
@@ -299,14 +336,30 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
         groundGeometry += bytes;
         groundBytes += bytes + ownedTextureBytes(group);
         landmarkReady = true;
+        needsPaint = true;
         planDirty = true;
         redraw();
       }).catch(() => { redraw(); });
     }
   }
 
-  void Promise.all([model(index.environment.model, signal),
-    response(resolve(index.environment.data), signal).then(async (item) => {
+  if (nextEngine && !comparison && index.territory?.surface) {
+    void model(index.territory.surface, signal, true).then((surface) => {
+      if (dead) { dispose(surface); return; }
+      ground.add(surface);
+      surface.updateMatrixWorld(true);
+      const bytes = geometryBytes(surface);
+      groundGeometry += bytes;
+      groundBytes += bytes;
+      needsPaint = true;
+      redraw();
+    }).catch(() => {
+      if (!dead) { territoryFailed = true; redraw(); }
+    });
+  }
+
+  void Promise.all([model(index.environment.model, signal, true),
+    indexResponse(resolve(index.environment.data), signal).then(async (item) => {
       const raw = await item.text();
       transfer += new TextEncoder().encode(raw).length;
       return JSON.parse(raw) as Ground;
@@ -386,6 +439,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       if (dead) return;
       shaderMs = performance.now() - started;
       warmDone = true;
+      needsPaint = true;
       redraw();
     }).catch(() => {
       if (dead) return;
@@ -403,13 +457,16 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     const profile = profiles[quality === 'auto' ? autoTier : quality];
     const moving = performance.now() - lastMotion < 180;
     const baseRatio = Math.min(window.devicePixelRatio || 1, optimized ? profile.density : density);
-    const ratio = comparison ? 1 : baseRatio * (optimized && quality === 'auto' ? motionDensity : 1);
+    const ratio = isolation === 'half-resolution' ? 0.5 : comparison ? 1
+      : baseRatio * (optimized && quality === 'auto' ? motionDensity : 1);
     if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+      needsPaint = true;
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
     }
     const now = performance.now();
     const target = controls.target;
+    const planningStarted = performance.now();
     if (!optimized || (cameraDirty && now - previousSelect >= 110)) {
       camera.left = -span * width / short / 2;
       camera.right = -camera.left;
@@ -426,7 +483,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
         const found = grid(camera, frustum, velocity, margin, target);
         choices = found.visible;
         neighbors = found.neighbors.slice(0, 8);
-        if (!initial.size) for (const sector of [...choices, ...neighbors]) {
+        if (!initial.size) for (const sector of nextEngine ? choices : [...choices, ...neighbors]) {
           for (const asset of sector.horizon) initial.add(asset.url);
         }
       } else {
@@ -457,21 +514,29 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       }
     }
     if (!optimized || planDirty) updateStreaming(short, span, budget, detailScale);
+    planningMs += performance.now() - planningStarted;
     // Upload the early meshes in small preparation passes while the loading overlay is opaque.
     // Keep the camera and framebuffer unchanged for the first full-resolution frame.
     const preparing = optimized && !boot[6] && !warmDone;
     const viewportScale = preparing ? Math.min(1, 160 / Math.max(width, height)) : 1;
     if (optimized) renderer.setViewport(0, 0, Math.round(width * viewportScale), Math.round(height * viewportScale));
-    const started = performance.now();
-    renderer.render(scene, camera);
-    const submit = performance.now() - started;
+    let submit = 0;
+    if (!nextEngine || needsPaint) {
+      const started = performance.now();
+      renderer.render(scene, camera);
+      submit = performance.now() - started;
+      renderMs = submit;
+      renderedFrames++;
+      needsPaint = false;
+    }
     submitMs += submit;
     stalled = submit > 22 ? stalled + 1 : Math.max(0, stalled - 1);
     if (optimized && quality === 'auto' && boot[6] && moving && !comparison) {
+      const hadFrame = previousMotionFrame > 0;
       const cadence = now - previousMotionFrame;
       previousMotionFrame = now;
       const targetMs = matchMedia('(pointer: coarse)').matches ? 33 : 18;
-      const slow = submit > targetMs || (cadence > targetMs * 1.4 && cadence < 150);
+      const slow = submit > targetMs || (cadence > targetMs * 1.4 && (nextEngine ? hadFrame : cadence < 150));
       slowMotion = slow ? slowMotion + 1 : Math.max(0, slowMotion - 1);
       if (slowMotion >= 4 && motionDensity > 0.7) {
         motionDensity = motionDensity === 1 ? 0.85 : 0.7;
@@ -485,10 +550,10 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       initialCount = [...initial].filter((url) => cache.has(url)).length;
       boot[3] = reduced ? snapshot.visibleSectors > 0
         : snapshot.visibleSectors === choices.length && choices.length > 0 && initialCount === initial.size;
-      if ((atlasReady || reduced) && groundReady && boot[3] && (snapshot.complete || reduced)) {
+      if ((atlasReady || reduced) && groundReady && boot[3] && ((nextEngine ? snapshot.coarseComplete : snapshot.complete) || reduced)) {
         if (reduced && warmFailed) warmDone = true;
         warmScene();
-        if (warmDone && preparing) redraw();
+        if (warmDone && preparing) { needsPaint = true; redraw(); }
         if (warmDone && !preparing && renderer.info.render.calls > 0
           && !renderer.getContext().isContextLost() && !releaseFrame) {
           boot[5] = true;
@@ -505,6 +570,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
             prepMs = performance.now() - bootStart;
             window.clearTimeout(prepDeadline);
             controls.enabled = true;
+            planDirty = true;
             emit();
             redraw();
           });
@@ -516,8 +582,9 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       drawings: renderer.info.render.calls, triangles: renderer.info.render.triangles, decodeMs: decode,
       buildingsReady: snapshot.visibleSectors > 0, complete: snapshot.complete && groundReady,
       outside: target.x < coverage.min.x || target.x > coverage.max.x || target.z < coverage.min.z || target.z > coverage.max.z,
-      exhausted: snapshot.exhausted + Number(groundFailed), visibleSectors: snapshot.visibleSectors,
-      installMs, shaderMs, submitMs, selections, reloads, prepMs, pose: { azimuth: controls.getAzimuthalAngle(),
+      exhausted: snapshot.exhausted + Number(groundFailed) + Number(territoryFailed), visibleSectors: snapshot.visibleSectors,
+      installMs, shaderMs, submitMs, selections, reloads, prepMs, renderMs, renderedFrames, planningMs,
+      internalResolution: [canvas.width, canvas.height], pose: { azimuth: controls.getAzimuthalAngle(),
         pitch: controls.getPolarAngle(), zoom: camera.zoom, target: target.toArray() } });
   }
 
@@ -527,7 +594,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     const highQueue: Asset[] = [];
     const lowQueue: Asset[] = [];
     visible.clear();
-    let complete = choices.length > 0, visibleSectors = 0;
+    let complete = choices.length > 0, coarseComplete = choices.length > 0, visibleSectors = 0;
 
     const coarseBytes = optimized ? choices.reduce((sum, sector) =>
       sum + sector.horizon.reduce((bytes, asset) => bytes + asset.geometryBytes * 2, 0), 0) : 0;
@@ -541,7 +608,9 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       const lodReady = detail && sector.detail.every(({ url }) => cache.has(url));
       const horizonReady = sector.horizon.every(({ url }) => cache.has(url));
       const detailBytes = sector.detail.reduce((sum, asset) => sum + asset.geometryBytes * 2, 0);
-      const canRefine = detail && !reduced && reserved + detailBytes < budget;
+      const canRefine = detail && !reduced && (!nextEngine || (boot[6] && isolation !== 'coarse'))
+        && reserved + detailBytes < budget;
+      if (!horizonReady && !lodReady) coarseComplete = false;
       if (canRefine) reserved += detailBytes;
       for (const asset of sector.horizon) {
         wanted.set(asset.url, asset);
@@ -571,6 +640,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       if (cache.has(fallback.url)) visible.add(fallback.url);
       else lowQueue.unshift(fallback);
       if (!reduced) complete = false;
+      if (nextEngine && !cache.has(fallback.url)) coarseComplete = false;
     }
     for (const [url, abort] of pending) if (!wanted.has(url)) abort.abort();
     for (const [url, group] of staged) if (!wanted.has(url)) { staged.delete(url); dispose(group); }
@@ -578,8 +648,8 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       const active = visible.has(url);
       entry.group.visible = active;
       if (!optimized) continue;
-      if (active && entry.group.parent !== scene) scene.add(entry.group);
-      else if (!active && entry.group.parent === scene) scene.remove(entry.group);
+      if (active && entry.group.parent !== scene) { scene.add(entry.group); needsPaint = true; }
+      else if (!active && entry.group.parent === scene) { scene.remove(entry.group); needsPaint = true; }
     }
     for (const key of visible) {
       const value = cache.get(key)!;
@@ -588,7 +658,8 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     }
     evict(0, budget);
     for (const asset of lowQueue) enqueue(asset, budget);
-    if (lowQueue.length === 0) for (const asset of highQueue) enqueue(asset, budget);
+    const hasQueuedCoarse = lowQueue.some(({ url }) => (retries.get(url)?.next ?? 0) <= performance.now());
+    if (nextEngine ? !hasQueuedCoarse : lowQueue.length === 0) for (const asset of highQueue) enqueue(asset, budget);
     if (optimized && lowQueue.length === 0 && highQueue.length && performance.now() - lastMotion < 130 && !planTimer) {
       planTimer = window.setTimeout(() => { planTimer = 0; planDirty = true; redraw(); }, 135);
     }
@@ -599,11 +670,11 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       planDirty = true;
       redraw();
     }, Math.max(1, nextRetry - performance.now()));
-    snapshot = { complete, visibleSectors,
+    snapshot = { complete, coarseComplete, visibleSectors,
       exhausted: [...wanted.keys()].filter((url) => (retries.get(url)?.attempts ?? 0) >= 3).length };
   }
 
-  const resize = new ResizeObserver(() => { cameraDirty = true; redraw(); });
+  const resize = new ResizeObserver(() => { cameraDirty = true; needsPaint = true; redraw(); });
   resize.observe(canvas);
 
   function reset(requestedZoom: number) {
@@ -654,6 +725,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       for (const abort of pending.values()) abort.abort();
       for (const entry of cache.values()) dispose(entry.group, facade);
       dispose(ground);
+      contactMask?.dispose();
       facade?.map?.dispose();
       facade?.dispose();
       warmedTexture?.dispose();

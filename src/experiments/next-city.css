@@ -215,3 +215,5 @@
   .drive-touch button { min-width: 3rem; min-height: 3rem; touch-action: none; }
   .drive-touch button:nth-child(3) { margin-left: auto; }
 }
+
+.next-city-head > button { pointer-events: auto; }

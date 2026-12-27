@@ -1,7 +1,9 @@
+import { makeDriveCar, stepDrive, chasePosition } from './drive-car';
+import { makeDriveRoads, type DriveRoad } from './drive-roads';
 import {
   Box3, CanvasTexture, Color, DirectionalLight, Fog, Frustum, Group, HemisphereLight, IcosahedronGeometry,
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, OrthographicCamera,
-  PlaneGeometry, Scene, Texture, TOUCH, MOUSE, Vector3, WebGLRenderer,
+  PerspectiveCamera, PlaneGeometry, Scene, Texture, TOUCH, MOUSE, Vector3, WebGLRenderer,
   type CompressedTexture, type Material,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,7 +14,7 @@ import { makeGroves, projectContactShadows } from './next-visual';
 import { geometryBytes } from './geometry-memory';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-export type NextExperiment = { isolate?: 'no-contact' | 'no-trees' | 'half-resolution' | 'coarse' | 'legacy-material' };
+export type NextExperiment = { drive?: boolean; isolate?: 'no-contact' | 'no-trees' | 'half-resolution' | 'coarse' | 'legacy-material' };
 type Asset = { url: string; transferBytes: number; geometryBytes: number };
 type Index = { version: number; district: { origin: [number, number]; targetHeight: number; scale: number };
   atlas: { url: string; bytes: number }; environment: { model: string; data: string };
@@ -21,9 +23,9 @@ type Index = { version: number; district: { origin: [number, number]; targetHeig
   contacts: [number, number, number, number][];
   landmarks: { anchor: [number, number]; url: string; fallback?: Asset }[];
 };
-type Ground = { terrain: { size: number; bounds: [number, number, number, number]; heights: number[] }; trees: [number, number][] };
+type Ground = { roads: DriveRoad[]; terrain: { size: number; bounds: [number, number, number, number]; heights: number[] }; trees: [number, number][] };
 type Metrics = { residentBytes: number; transferredBytes: number; drawings: number; triangles: number; decodeMs: number;
-  geometryResidentBytes: number; buildingsReady: boolean; complete: boolean; outside: boolean; exhausted: number; visibleSectors: number; installMs?: number; shaderMs?: number; submitMs?: number; selections?: number; reloads?: number; prepMs?: number; renderMs?: number; renderedFrames?: number; planningMs?: number; internalResolution?: [number, number]; pose: { azimuth: number; pitch: number; zoom: number; target: number[] } };
+  geometryResidentBytes: number; buildingsReady: boolean; complete: boolean; outside: boolean; exhausted: number; visibleSectors: number; installMs?: number; shaderMs?: number; submitMs?: number; selections?: number; reloads?: number; prepMs?: number; renderMs?: number; renderedFrames?: number; planningMs?: number; internalResolution?: [number, number]; driving?: { speed: number; x: number; z: number }; pose: { azimuth: number; pitch: number; zoom: number; target: number[] } };
 const local = `${import.meta.env.BASE_URL}experimentos/ciudad/`;
 const defaultIndex = new URL(local + 'index.json', location.href).href;
 const targetBudget = 18 * 1024 ** 2;
@@ -267,11 +269,26 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     return group;
   }
 
+  const chase = new PerspectiveCamera(65, 1, .17, 850);
+  const keys = new Set<string>();
+  let driving = false, previousDriveFrame = 0;
+  let road: ReturnType<typeof makeDriveRoads> | undefined;
+  let driveCar: Group | undefined;
+  let driveTerrain: Ground['terrain'] | undefined;
+  const vehicle = { x: 0, z: 0, yaw: 0, speed: 0 };
+
   function installGround(world: Group, groundData: Ground) {
     ground.add(world);
     boot[2] = true;
     emit();
     const { terrain, trees } = groundData;
+    if (nextEngine?.drive) {
+      driveTerrain = terrain;
+      road = makeDriveRoads(groundData.roads, terrain.bounds, (x, z) => terrainHeight(terrain, x, z));
+      driveCar = makeDriveCar();
+      driveCar.visible = false;
+      ground.add(road.group, driveCar);
+    }
     if (!comparison && (!nextEngine || !index.territory?.surface)) {
       // Neutral ground beyond the surveyed mesh. The skyline uses real footprints,
       // with building foundations clamped to the nearest edge elevation.
@@ -389,7 +406,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     const retry = retries.get(key);
     if (optimized && (overBudget.get(key) ?? -1) >= budget - memory) return;
     if (cache.has(key) || pending.has(key) || staged.has(key) || pending.size + staged.size >= 3 || (retry && (retry.attempts >= 3 || retry.next > performance.now()))) return;
-    if (optimized && boot[6] && detailAssets.has(key) && performance.now() - lastMotion < 130) return;
+    if (optimized && boot[6] && detailAssets.has(key) && !driving && performance.now() - lastMotion < 130) return;
     const abort = new AbortController();
     pending.set(key, abort);
     void model(key, abort.signal).then((group) => {
@@ -465,6 +482,30 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       renderer.setSize(width, height, false);
     }
     const now = performance.now();
+    if (driving && driveCar && road && driveTerrain) {
+      const dt = previousDriveFrame ? Math.min(.08, (now - previousDriveFrame) / 1000) : 0;
+      previousDriveFrame = now;
+      stepDrive(vehicle, keys, dt, road.canOccupy);
+      const { x, z, yaw } = vehicle;
+      const y = terrainHeight(driveTerrain, x, z);
+      driveCar.position.set(x, y + .14, z);
+      const forward = terrainHeight(driveTerrain, x - Math.sin(yaw) * 1.2, z - Math.cos(yaw) * 1.2);
+      const rear = terrainHeight(driveTerrain, x + Math.sin(yaw) * 1.2, z + Math.cos(yaw) * 1.2);
+      driveCar.rotation.set(Math.atan2(forward - rear, 2.4), yaw, 0, 'YXZ');
+      driveCar.updateMatrixWorld(true);
+      const desired = chasePosition(x, y, z, yaw);
+      desired.y = Math.max(desired.y, terrainHeight(driveTerrain, desired.x, desired.z) + 1.4);
+      chase.position.lerp(desired, dt ? 1 - Math.exp(-dt * 11) : 1);
+      chase.lookAt(x - Math.sin(yaw) * 9, y + 1.2, z - Math.cos(yaw) * 9);
+      chase.aspect = width / height;
+      chase.updateProjectionMatrix();
+      chase.updateMatrixWorld();
+      controls.target.set(x, y, z);
+      cameraDirty = needsPaint = true;
+      lastMotion = now;
+      if (keys.size || Math.abs(vehicle.speed) > .04 || chase.position.distanceToSquared(desired) > .0025) redraw();
+      else { vehicle.speed = 0; previousDriveFrame = 0; }
+    }
     const target = controls.target;
     const planningStarted = performance.now();
     if (!optimized || (cameraDirty && now - previousSelect >= 110)) {
@@ -474,13 +515,14 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       camera.bottom = -camera.top;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const activeCamera = driving ? chase : camera;
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(activeCamera.projectionMatrix, activeCamera.matrixWorldInverse));
       if (grid) {
         const elapsed = now - previousSelect;
         velocity.copy(target).sub(selectionTarget).multiplyScalar(elapsed < 350 ? 290 / elapsed : 0).clampLength(0, 230);
         selectionTarget.copy(target);
         const margin = optimized!.margin / Math.sqrt(camera.zoom);
-        const found = grid(camera, frustum, velocity, margin, target);
+        const found = grid(driving ? chase : camera, frustum, velocity, margin, target);
         choices = found.visible;
         neighbors = found.neighbors.slice(0, 8);
         if (!initial.size) for (const sector of nextEngine ? choices : [...choices, ...neighbors]) {
@@ -491,7 +533,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
           .sort((a, b) => a.box.distanceToPoint(target) - b.box.distanceToPoint(target));
       }
       if (optimized && overBudget.size) overBudget.clear();
-      plannedZoom = camera.zoom;
+      plannedZoom = driving ? 3.2 : camera.zoom;
       planDirty = true;
       cameraDirty = false;
       previousSelect = now;
@@ -504,7 +546,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     const detailScale = profile.detail * (textureBytes > profile.texture * 1024 ** 2 ? 1.15 : 1);
     const budget = Math.max(0, (optimized ? profile.mib * 1024 ** 2 : targetBudget) - overhead);
     if (optimized && staged.size) {
-      const next = [...staged].find(([key]) => !detailAssets.has(key) || now - lastMotion > 130);
+      const next = [...staged].find(([key]) => !detailAssets.has(key) || driving || now - lastMotion > 130);
       if (next) {
         staged.delete(next[0]);
         install(next[0], next[1], budget);
@@ -523,7 +565,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     let submit = 0;
     if (!nextEngine || needsPaint) {
       const started = performance.now();
-      renderer.render(scene, camera);
+      renderer.render(scene, driving ? chase : camera);
       submit = performance.now() - started;
       renderMs = submit;
       renderedFrames++;
@@ -584,7 +626,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
       outside: target.x < coverage.min.x || target.x > coverage.max.x || target.z < coverage.min.z || target.z > coverage.max.z,
       exhausted: snapshot.exhausted + Number(groundFailed) + Number(territoryFailed), visibleSectors: snapshot.visibleSectors,
       installMs, shaderMs, submitMs, selections, reloads, prepMs, renderMs, renderedFrames, planningMs,
-      internalResolution: [canvas.width, canvas.height], pose: { azimuth: controls.getAzimuthalAngle(),
+      internalResolution: [canvas.width, canvas.height], driving: driving ? { speed: vehicle.speed, x: vehicle.x, z: vehicle.z } : undefined, pose: { azimuth: controls.getAzimuthalAngle(),
         pitch: controls.getPolarAngle(), zoom: camera.zoom, target: target.toArray() } });
   }
 
@@ -660,7 +702,7 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
     for (const asset of lowQueue) enqueue(asset, budget);
     const hasQueuedCoarse = lowQueue.some(({ url }) => (retries.get(url)?.next ?? 0) <= performance.now());
     if (nextEngine ? !hasQueuedCoarse : lowQueue.length === 0) for (const asset of highQueue) enqueue(asset, budget);
-    if (optimized && lowQueue.length === 0 && highQueue.length && performance.now() - lastMotion < 130 && !planTimer) {
+    if (optimized && lowQueue.length === 0 && highQueue.length && !driving && performance.now() - lastMotion < 130 && !planTimer) {
       planTimer = window.setTimeout(() => { planTimer = 0; planDirty = true; redraw(); }, 135);
     }
     window.clearTimeout(retryTimer);
@@ -694,6 +736,23 @@ export async function startCity(canvas: HTMLCanvasElement, signal: AbortSignal, 
   reset(zoom);
   return {
     reset,
+    driveInput(key: string, pressed: boolean) {
+      if (pressed) { keys.add(key); redraw(); }
+      else keys.delete(key);
+    },
+    setDriving(enabled: boolean) {
+      if (!road || !driveCar || !boot[6]) return false;
+      driving = enabled;
+      keys.clear();
+      driveCar.visible = enabled;
+      controls.enabled = !enabled;
+      previousDriveFrame = 0;
+      if (enabled) Object.assign(vehicle, road.spawn, { speed: 0 });
+      else reset(zoom);
+      cameraDirty = needsPaint = true;
+      redraw();
+      return true;
+    },
     setQuality(next: Quality) {
       quality = next;
       motionDensity = 1;

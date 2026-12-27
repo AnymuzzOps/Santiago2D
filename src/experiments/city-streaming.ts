@@ -1,4 +1,4 @@
-import { Box3, Vector3, type Frustum, type OrthographicCamera } from 'three';
+import { Box3, Vector3, type Frustum, type Camera } from 'three';
 
 export const profiles = {
   bajo: { mib: 18, detail: 1.65, density: 0.8, texture: 2 },
@@ -24,7 +24,7 @@ export function sectorGrid<T extends { box: Box3 }>(sectors: T[], cell = 192) {
     else grid.set(key, [sector]);
   });
   const query = new Box3(), corner = new Vector3();
-  return (camera: OrthographicCamera, frustum: Frustum, prediction: Vector3, margin: number, target: Vector3) => {
+  return (camera: Camera, frustum: Frustum, prediction: Vector3, margin: number, target: Vector3) => {
     query.makeEmpty();
     for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
       query.expandByPoint(corner.set(x, y, z).unproject(camera));

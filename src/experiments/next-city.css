@@ -205,3 +205,15 @@
   .next-city-credits { inset-inline: .55rem; }
   .next-city-diagnostics { right: .55rem; }
 }
+
+.drive-hud { position: absolute; inset: 5.1rem auto auto 1rem; z-index: 4; display: grid; gap: .25rem; padding: .55rem .8rem; background: #14232bef; border-radius: .55rem; }
+.drive-hud output { font-variant-numeric: tabular-nums; font-size: 1.25rem; }
+.drive-touch { display: none; }
+@media (pointer: coarse) {
+  .drive-hud span { display: none; }
+  .drive-touch { display: flex; position: fixed; bottom: 10rem; left: .8rem; right: .8rem; gap: .45rem; touch-action: none; }
+  .drive-touch button { min-width: 3rem; min-height: 3rem; touch-action: none; }
+  .drive-touch button:nth-child(3) { margin-left: auto; }
+}
+
+.next-city-head > button { pointer-events: auto; }

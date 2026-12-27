@@ -1,3 +1,4 @@
+import { driveKeys } from './drive-car';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { presets } from './contracts';
 import type { LoadState, Quality } from './city-streaming';
@@ -56,6 +57,28 @@ export default function NextCity() {
   const engine = useRef<View | null>(null);
   const qualityRef = useRef(quality);
   const latest = useRef<{ metrics?: Metrics; samples: number[]; frame: number }>({ samples: [], frame: 0 });
+  const driveMode = params.get('motor') === 'B8';
+  const [driving, setDriving] = useState(false);
+  const [speed, setSpeed] = useState(0);
+  useEffect(() => {
+    if (!driving) return;
+    const onKey = (event: KeyboardEvent) => {
+      const key = driveKeys[event.code];
+      if (!key || (event.type === 'keydown' && event.target instanceof HTMLSelectElement)) return;
+      event.preventDefault();
+      engine.current?.driveInput(key, event.type === 'keydown');
+    };
+    const clear = () => Object.values(driveKeys).forEach((key) => engine.current?.driveInput(key, false));
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    window.addEventListener('blur', clear);
+    return () => {
+      clear();
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+      window.removeEventListener('blur', clear);
+    };
+  }, [driving]);
   const comparison = params.get('comparar') === '1';
   const requestedZoom = presets[params.get('vista') as Preset] ?? 1;
   const isolate = experiments.find((value) => value === params.get('aislar'));
@@ -104,6 +127,7 @@ export default function NextCity() {
       if (controller.signal.aborted) return;
       const view = await startCity(surface, controller.signal, requestedZoom, comparison, (metrics) => {
         if (controller.signal.aborted) return;
+        if (metrics.driving) setSpeed(Math.round(Math.abs(metrics.driving.speed) * 3.6));
         const frame = performance.now();
         const history = latest.current;
         const elapsed = frame - history.frame;
@@ -128,7 +152,7 @@ export default function NextCity() {
           setReady(true);
         }
         surface.dispatchEvent(new CustomEvent('santiago-lab-metrics', {
-          bubbles: true, detail: { ...metrics, mode: 'B7', elapsedMs: frame - started },
+          bubbles: true, detail: { ...metrics, mode: driveMode ? 'B8' : 'B7', elapsedMs: frame - started },
         }));
       }, {
         quality: qualityRef.current,
@@ -141,7 +165,7 @@ export default function NextCity() {
             setLoad(next);
           }
         },
-        next: { isolate },
+        next: { isolate, drive: driveMode },
       });
       if (controller.signal.aborted) view.dispose();
       else engine.current = view;
@@ -158,7 +182,7 @@ export default function NextCity() {
       engine.current?.dispose();
       engine.current = null;
     };
-  }, [attempt, comparison, isolate, params, requestedZoom]);
+  }, [attempt, comparison, driveMode, isolate, params, requestedZoom]);
 
   const progress = load.steps.filter(Boolean).length;
   const stage = staging[load.steps.indexOf(false)] ?? staging[6];
@@ -173,8 +197,11 @@ export default function NextCity() {
     <header className="next-city-head">
       <div>
         <a className="next-city-home" href={import.meta.env.BASE_URL}>Santiago2D</a>
-        <h1>Santiago Next</h1>
+        <h1>{driveMode ? 'Santiago Drive' : 'Santiago Next'}</h1>
       </div>
+        {driveMode && ready && <button onClick={() => {
+          if (engine.current?.setDriving(!driving)) setDriving(!driving);
+        }}>{driving ? 'Volver al mapa' : 'Conducir'}</button>}
       <details className="next-city-engines">
         <summary>Motores</summary>
         <nav aria-label="Motores">
@@ -191,7 +218,7 @@ export default function NextCity() {
       <section className="next-city-loading" hidden={ready} aria-label="Preparación del mapa">
         <div className="next-city-loading-card">
           <span className="next-city-river" aria-hidden="true" />
-          <p className="next-city-loading-title">Santiago Next</p>
+          <p className="next-city-loading-title">{driveMode ? 'Santiago Drive' : 'Santiago Next'}</p>
           <p className="next-city-stage-label" role="status">{load.warning ?? stage}</p>
           <div className="next-city-progress">
             <progress value={progress} max={staging.length} aria-label="Etapas completadas" />
@@ -210,7 +237,7 @@ export default function NextCity() {
     </div>
     <div className="next-city-controls" inert={!ready}>
       <div className="next-city-views" aria-label="Encuadres de cámara">
-        {views.map(([id, title]) => <button key={id} onClick={() => engine.current?.reset(presets[id])}>{title}</button>)}
+        {!driving && views.map(([id, title]) => <button key={id} onClick={() => engine.current?.reset(presets[id])}>{title}</button>)}
       </div>
       <div className="next-city-options">
         <label>Calidad <select value={quality} onChange={(event) => selectQuality(event.target.value as Quality)}>
@@ -219,6 +246,19 @@ export default function NextCity() {
         <button onClick={() => showDiagnostics(!diagnostics)} aria-pressed={diagnostics}>Diagnóstico</button>
       </div>
     </div>
+    {driving && <div className="drive-hud">
+      <output>{speed} km/h</output>
+      <span>WASD o flechas</span>
+      <div className="drive-touch" aria-label="Controles táctiles">
+        {([['left','Girar a la izquierda','←'], ['right','Girar a la derecha','→'],
+          ['back','Frenar o retroceder','↓'], ['forward','Acelerar','↑']]).map(([key, label, symbol]) =>
+          <button key={key} aria-label={label}
+            onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); engine.current?.driveInput(key, true); }}
+            onLostPointerCapture={() => engine.current?.driveInput(key, false)}
+            onPointerUp={() => engine.current?.driveInput(key, false)}
+            onPointerCancel={() => engine.current?.driveInput(key, false)}>{symbol}</button>)}
+      </div>
+    </div>}
     {ready && diagnostics && <NextDiagnostics {...diagnosticView} />}
     <footer className="next-city-credits">
       {ready && (status || load.reduced) && <span className="next-city-status" role="status">

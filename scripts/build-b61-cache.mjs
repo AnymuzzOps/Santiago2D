@@ -4,7 +4,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 const root = new URL('../dist/', import.meta.url);
 const files = {};
 for (const [folder, pattern] of [
-  ['assets/', /^(city-engine-|City-|NextCity-|three-|GLTFLoader-|geometry-memory-|basis_transcoder-|lab-)/],
+  ['assets/', /^(city-engine-|City-|NextCity-|drive-car-|three-|GLTFLoader-|geometry-memory-|basis_transcoder-|lab-)/],
   ['experimentos/ciudad/', /\.(glb|ktx2)$|^(?:b7-)?index\.json$/],
   ['experimentos/providencia/', /^environment\.(glb|json)$/],
 ]) {

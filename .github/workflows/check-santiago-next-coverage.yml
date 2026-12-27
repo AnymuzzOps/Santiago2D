@@ -1,0 +1,33 @@
+name: Comprobar la extensión de Santiago Next
+on:
+  push:
+    branches: [desarrollo/santiago-next-coverage]
+permissions:
+  contents: read
+jobs:
+  cobertura:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/check-santiago-territory.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Verificar y capturar el territorio con Chromium
+        run: |
+          npm run preview -- --host 127.0.0.1 >/tmp/santiago-next-coverage.log 2>&1 &
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/Santiago2D/ -o /dev/null
+          node scripts/check-next-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: santiago-next-territorio-chromium
+          path: cobertura/
+          if-no-files-found: warn

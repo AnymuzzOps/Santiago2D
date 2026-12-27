@@ -199,6 +199,9 @@ export default function NextCity() {
         <a className="next-city-home" href={import.meta.env.BASE_URL}>Santiago2D</a>
         <h1>{driveMode ? 'Santiago Drive' : 'Santiago Next'}</h1>
       </div>
+        {driveMode && ready && <button onClick={() => {
+          if (engine.current?.setDriving(!driving)) setDriving(!driving);
+        }}>{driving ? 'Volver al mapa' : 'Conducir'}</button>}
       <details className="next-city-engines">
         <summary>Motores</summary>
         <nav aria-label="Motores">
@@ -237,9 +240,6 @@ export default function NextCity() {
         {!driving && views.map(([id, title]) => <button key={id} onClick={() => engine.current?.reset(presets[id])}>{title}</button>)}
       </div>
       <div className="next-city-options">
-        {driveMode && <button onClick={() => {
-          if (engine.current?.setDriving(!driving)) setDriving(!driving);
-        }}>{driving ? 'Volver al mapa' : 'Conducir'}</button>}
         <label>Calidad <select value={quality} onChange={(event) => selectQuality(event.target.value as Quality)}>
           {qualities.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
